@@ -1,0 +1,12 @@
+schema: "classroom50/repo-config/v1"
+classroom: "coo-si4-26-27"
+assignment: "coo-steats"
+owner:
+  username: "theohyh"
+  id: 235907507
+  accepted_at: "2026-09-09T09:09:18Z"
+source:
+  owner: "PNS-Conception"
+  owner_id: 44143344
+  repo: "coo-template"
+  branch: "main"
