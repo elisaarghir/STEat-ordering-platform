@@ -1,6 +1,9 @@
+import fr.pns.teamc.steat.app.AppRunner;
+
 public class Main {
 
     public static void main(String[] args) {
-        System.out.println("hello");
+        AppRunner appRunner = new AppRunner();
+        appRunner.run();
     }
 }

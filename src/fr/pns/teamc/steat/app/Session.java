@@ -8,6 +8,6 @@ public class Session {
     }
 
     public void order(){
-
+        APP_INSTANCE.getOrderController().createOrder();
     }
 }
