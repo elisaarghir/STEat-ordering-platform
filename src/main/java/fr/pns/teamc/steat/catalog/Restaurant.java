@@ -15,7 +15,7 @@ public class Restaurant {
 
     public Dish getDish(String dishName) {
         return dishes.stream()
-                .filter(dish -> dish.getName().equals(dishName))
+                .filter(dish -> dish.name().equals(dishName))
                 .findFirst()
                 .orElse(null);
     }
