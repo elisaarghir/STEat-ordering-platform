@@ -1,3 +1,5 @@
+package fr.pns.teamc.steat.catalog;
+
 import java.util.Objects;
 
 public class Dish {
