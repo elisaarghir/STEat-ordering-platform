@@ -7,10 +7,20 @@ import java.util.stream.Stream;
 public class Restaurant {
 
     public String name;
+    private final RestaurantType restaurantType;
     private final List<Dish> dishes = new ArrayList<>();
 
-    public Restaurant(String name) {
+    public Restaurant(String name, RestaurantType restaurantType) {
         this.name = name;
+        this.restaurantType = restaurantType;
+    }
+
+    public Restaurant(String name){
+        this(name, RestaurantType.RESTAURANT);
+    }
+
+    public RestaurantType getRestaurantType(){
+        return restaurantType;
     }
 
     public Dish getDish(String dishName) {
