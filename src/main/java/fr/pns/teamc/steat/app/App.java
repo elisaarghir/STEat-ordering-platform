@@ -1,25 +1,29 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.order.OrderController;
 
 public class App {
 
-    private final String VERSION = "0.1";
-    private OrderController orderController;
+    private final static String VERSION = "0.1";
+    private final OrderController orderController;
+    private final CatalogService catalogService;
 
     private App(){
         orderController = new OrderController();
+        catalogService = new CatalogService();
     }
 
     public OrderController getOrderController(){
         return orderController;
     }
+    public CatalogService getCatalogService(){return catalogService;}
 
     private static class AppHolder {
         private static final App INSTANCE = new App();
     }
 
-    public String getVersion(){
+    public static String getVersion(){
         return VERSION;
     }
 
