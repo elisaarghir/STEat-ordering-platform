@@ -1,5 +1,7 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.other.Location;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -8,19 +10,25 @@ public class Restaurant {
 
     public String name;
     private final RestaurantType restaurantType;
+    private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
 
-    public Restaurant(String name, RestaurantType restaurantType) {
+    public Restaurant(String name, RestaurantType restaurantType, Location location) {
         this.name = name;
         this.restaurantType = restaurantType;
+        this.location = location;
     }
 
-    public Restaurant(String name){
-        this(name, RestaurantType.RESTAURANT);
+    public Restaurant(String name, Location location){
+        this(name, RestaurantType.RESTAURANT, location);
     }
 
     public RestaurantType getRestaurantType(){
         return restaurantType;
+    }
+
+    public Location getLocation(){
+        return location;
     }
 
     public Dish getDish(String dishName) {

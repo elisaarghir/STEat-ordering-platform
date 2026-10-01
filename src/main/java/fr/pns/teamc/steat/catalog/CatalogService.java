@@ -8,10 +8,8 @@ public class CatalogService {
 
     private final List<Restaurant> restaurants = new ArrayList<>();
 
-    public Restaurant addRestaurant(String name) {
-        Restaurant restaurant = new Restaurant(name);
+    public void addRestaurant(Restaurant restaurant) {
         restaurants.add(restaurant);
-        return restaurant;
     }
 
     public Restaurant getRestaurant(String name) {
