@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 public class Restaurant {
 
-    public String name;
+    private final String name;
     private final RestaurantType restaurantType;
     private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
@@ -37,7 +37,7 @@ public class Restaurant {
                 .findFirst()
                 .orElse(null);
     }
-    public Object getName() {
+    public String getName() {
         return name;
     }
 

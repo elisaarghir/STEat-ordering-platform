@@ -74,7 +74,6 @@ class RestaurantTest {
     }
 
     // Design – the name cannot be changed from outside the class
-    @Disabled("Bug #41: the name field is public and not final")
     @Test
     void testNameFieldIsPrivateAndFinal() throws NoSuchFieldException {
         int modifiers = Restaurant.class.getDeclaredField("name").getModifiers();
