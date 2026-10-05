@@ -19,35 +19,35 @@ class DishTest {
     }
 
     // R3 – each dish must have a name
-    @Disabled("Bug (R3): Dish accepts a null name")
+    @Disabled("Bug #39: Dish accepts a null name")
     @Test
     void testDishWithNullNameIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish(null, 12, "Tomato, mozzarella, basil"));
     }
 
     // R3 – each dish must have a name
-    @Disabled("Bug (R3): Dish accepts a blank name")
+    @Disabled("Bug #39: Dish accepts a blank name")
     @Test
     void testDishWithBlankNameIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("   ", 12, "Tomato, mozzarella, basil"));
     }
 
     // R3 – each dish must have a description
-    @Disabled("Bug (R3): Dish accepts a null description")
+    @Disabled("Bug #39: Dish accepts a null description")
     @Test
     void testDishWithNullDescriptionIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", 12, null));
     }
 
     // R3 – each dish must have a description
-    @Disabled("Bug (R3): Dish accepts a blank description")
+    @Disabled("Bug #39: Dish accepts a blank description")
     @Test
     void testDishWithBlankDescriptionIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", 12, ""));
     }
 
     // R3 – a dish cannot have a negative price
-    @Disabled("Bug (R3): Dish accepts a negative cost")
+    @Disabled("Bug #39: Dish accepts a negative cost")
     @Test
     void testDishWithNegativeCostIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", -1, "Tomato, mozzarella, basil"));

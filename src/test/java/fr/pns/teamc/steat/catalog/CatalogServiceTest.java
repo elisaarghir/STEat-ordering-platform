@@ -44,14 +44,14 @@ class CatalogServiceTest {
     }
 
     // C5 – only real restaurants can be selected from the catalog
-    @Disabled("Bug (C5): CatalogService.addRestaurant accepts null")
+    @Disabled("Bug #40: CatalogService.addRestaurant accepts null")
     @Test
     void testAddingNullRestaurantIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> catalogService.addRestaurant(null));
     }
 
     // C5 – a restaurant is selected by name, so names must be unique
-    @Disabled("Bug (C5): CatalogService accepts two restaurants with the same name")
+    @Disabled("Bug #40: CatalogService accepts two restaurants with the same name")
     @Test
     void testAddingRestaurantWithExistingNameIsRejected() {
         catalogService.addRestaurant(new Restaurant("PolyPizza", location));
@@ -60,7 +60,7 @@ class CatalogServiceTest {
     }
 
     // R3 – only real dishes can be registered
-    @Disabled("Bug (R3): CatalogService.addDish accepts a null dish")
+    @Disabled("Bug #39: CatalogService.addDish accepts a null dish")
     @Test
     void testAddingNullDishThroughCatalogIsRejected() {
         catalogService.addRestaurant(new Restaurant("PolyPizza", location));
