@@ -15,15 +15,19 @@ public class OrderController {
     }
 
 
-    private class Order{
+    public static class Order{
         List<OrderItem> items;
 
-        public Order(){
+        private Order(){
             items = new ArrayList<>();
         }
 
         public void addDish(Dish dish, int amount){
             items.add(new OrderItem(dish,amount));
+        }
+
+        public List<OrderItem> getOrderItems() {
+            return items;
         }
     }
 }
