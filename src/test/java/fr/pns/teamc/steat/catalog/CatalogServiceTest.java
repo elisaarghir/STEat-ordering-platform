@@ -43,15 +43,15 @@ class CatalogServiceTest {
         assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("Unknown", dish));
     }
 
-    // A1 – only real restaurants can be added to the catalog
-    @Disabled("Bug (A1): CatalogService.addRestaurant accepts null")
+    // C5 – only real restaurants can be selected from the catalog
+    @Disabled("Bug (C5): CatalogService.addRestaurant accepts null")
     @Test
     void testAddingNullRestaurantIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> catalogService.addRestaurant(null));
     }
 
-    // A1 – two restaurants cannot share the same name
-    @Disabled("Bug (A1): CatalogService accepts two restaurants with the same name")
+    // C5 – a restaurant is selected by name, so names must be unique
+    @Disabled("Bug (C5): CatalogService accepts two restaurants with the same name")
     @Test
     void testAddingRestaurantWithExistingNameIsRejected() {
         catalogService.addRestaurant(new Restaurant("PolyPizza", location));
