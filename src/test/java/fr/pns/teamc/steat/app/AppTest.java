@@ -8,9 +8,7 @@ class AppTest {
     void testCreateSession() {
         Session session = App.createSession();
 
-        if (session == null) {
-            throw new AssertionError("expected: not null");
-        }
+        assertNotNull(session);
 
     }
 }

@@ -1,6 +1,9 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.order.OrderController;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class SessionTest {
 
@@ -8,6 +11,7 @@ class SessionTest {
     void testOrder() {
         Session session = App.createSession();
 
-        session.order();
+        assertNotNull(session);
+        assertInstanceOf(OrderController.Order.class, session.order());
     }
 }
