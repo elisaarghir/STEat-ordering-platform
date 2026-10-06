@@ -68,4 +68,22 @@ public class SeeAllDishesStepdefs {
     public void anExceptionIsRaisedWithTheMessage(String message) {
         assertEquals(message, exception.getMessage());
     }
+
+    @Then("the catalog contains between {int} and {int} restaurants")
+    public void catalogContainsRestaurants(int minimum, int maximum) {
+        long count = catalog.getRestaurants().count();
+
+        assertTrue(count >= minimum);
+        assertTrue(count <= maximum);
+    }
+
+    @Then("every restaurant contains between {int} and {int} dishes")
+    public void everyRestaurantContainsDishes(int minimum, int maximum) {
+        catalog.getRestaurants().forEach(restaurant -> {
+            long count = restaurant.getDishes().count();
+
+            assertTrue(count >= minimum);
+            assertTrue(count <= maximum);
+        });
+    }
 }
