@@ -1,0 +1,5 @@
+package fr.pns.teamc.steat.delivery;
+
+public interface DeliveryService {
+    DeliveryInfos askForDelivery();
+}
