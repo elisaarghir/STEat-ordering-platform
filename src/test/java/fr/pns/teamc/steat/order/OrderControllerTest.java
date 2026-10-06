@@ -1,10 +1,14 @@
 package fr.pns.teamc.steat.order;
 
+import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.delivery.DeliveryService;
+import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController.Order;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
@@ -20,7 +24,13 @@ class OrderControllerTest {
 
     @BeforeEach
     void setUp() {
-        orderController = new OrderController();
+
+        App appSingleton = Mockito.mock(App.class);
+        DeliveryService deliveryService = new ExternalDeliveryService();
+
+        Mockito.when(appSingleton.getDeliveryService()).thenReturn(deliveryService);
+
+        orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
         calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese");
     }
@@ -122,5 +132,17 @@ class OrderControllerTest {
 
         assertEquals(item1, item2);
         assertNotEquals(item1, item3);
+    }
+
+    @Test
+    void testOrderCompletion(){
+
+        Order order = orderController.createOrder();
+
+        order.addDish(margherita, 100);
+        order.addDish(calzone, 500);
+        assertEquals(2, order.getOrderItems().size());
+
+        orderController.processOrder(order);
     }
 }
