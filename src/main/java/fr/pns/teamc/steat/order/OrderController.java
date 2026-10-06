@@ -27,7 +27,8 @@ public class OrderController {
         }
 
         public List<OrderItem> getOrderItems() {
-            return items;
+
+            return List.copyOf(items);
         }
     }
 }
