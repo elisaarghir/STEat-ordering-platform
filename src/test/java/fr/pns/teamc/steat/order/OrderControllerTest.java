@@ -2,9 +2,11 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController.Order;
+import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -12,9 +14,12 @@ import org.mockito.Mockito;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class OrderControllerTest {
 
@@ -144,5 +149,79 @@ class OrderControllerTest {
         assertEquals(2, order.getOrderItems().size());
 
         orderController.processOrder(order);
+    }
+
+    // US4 – a non-empty order asks the external delivery service exactly once
+    @Test
+    void testProcessOrderAsksExternalDeliveryService() {
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order);
+
+        verify(app).getDeliveryService();
+        verify(deliveryService, times(1)).askForDelivery();
+    }
+
+    // US4 – the external delivery service picks the time slot and the location with its Random
+    @Test
+    void testProcessOrderUsesRandomTimeSlotAndLocation() {
+        Random random = mock(Random.class);
+        when(random.nextInt(4)).thenReturn(1);
+        when(random.nextInt(3)).thenReturn(0);
+
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService(random));
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(calzone, 1);
+
+        controller.processOrder(order);
+
+        verify(random).nextInt(4);
+        verify(random).nextInt(3);
+        verify(deliveryService).askForDelivery();
+        assertEquals(new DeliveryInfos(LocalTime.of(12, 30), new Location("Biot", "Route des Colles", 930)),
+                deliveryService.askForDelivery());
+    }
+
+    // US4 – an empty order is not sent to the external delivery service
+    @Test
+    void testProcessEmptyOrderDoesNotAskForDelivery() {
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+
+        controller.processOrder(order);
+
+        verify(app, never()).getDeliveryService();
+        verifyNoInteractions(deliveryService);
+    }
+
+    // US4 – processing an order does not change its items
+    @Test
+    void testProcessOrderKeepsOrderItems() {
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+        order.addDish(calzone, 1);
+
+        controller.processOrder(order);
+
+        assertEquals(List.of(new OrderItem(margherita, 2), new OrderItem(calzone, 1)), order.getOrderItems());
     }
 }
