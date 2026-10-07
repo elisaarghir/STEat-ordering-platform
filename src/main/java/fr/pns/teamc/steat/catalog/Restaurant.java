@@ -12,6 +12,7 @@ public class Restaurant {
     private final RestaurantType restaurantType;
     private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
+    private int discount = 0; // Discount percentage (e.g., 20 means 20% off)
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
         this.name = name;
@@ -29,6 +30,14 @@ public class Restaurant {
 
     public Location getLocation(){
         return location;
+    }
+
+    public int getDiscount() {
+        return discount;
+    }
+
+    public void addDiscount(int amount){
+        discount = amount;
     }
 
     public Dish getDish(String dishName) {

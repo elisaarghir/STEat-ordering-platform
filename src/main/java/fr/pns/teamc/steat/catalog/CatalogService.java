@@ -26,4 +26,9 @@ public class CatalogService {
     public Stream<Restaurant> getRestaurants() {
         return restaurants.stream();
     }
+
+    public void addDiscount(Restaurant restaurant, int amount){
+        if(!restaurants.contains(restaurant)) throw new IllegalArgumentException("This restaurant doesn't exist");
+        restaurant.addDiscount(amount);
+    }
 }
