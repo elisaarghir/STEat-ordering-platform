@@ -81,4 +81,28 @@ class RestaurantTest {
         assertTrue(Modifier.isPrivate(modifiers));
         assertTrue(Modifier.isFinal(modifiers));
     }
+
+    // R6 – a restaurant initially has a default discount of 0%
+    @Test
+    void testInitialDiscountIsZero() {
+        assertEquals(0, restaurant.getDiscount());
+    }
+
+    // R6 – a restaurant can set a discount
+    @Test
+    void testAddDiscount() {
+        restaurant.addDiscount(20);
+
+        assertEquals(20, restaurant.getDiscount());
+    }
+
+    // R6 – updating discount overrides previous discount
+    @Test
+    void testUpdateDiscount() {
+        restaurant.addDiscount(10);
+        assertEquals(10, restaurant.getDiscount());
+
+        restaurant.addDiscount(25);
+        assertEquals(25, restaurant.getDiscount());
+    }
 }

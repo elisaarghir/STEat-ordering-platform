@@ -67,4 +67,27 @@ class CatalogServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("PolyPizza", null));
     }
+
+    // R6 – adding a discount to an existing restaurant in the catalog updates its discount
+    @Test
+    void testAddDiscountToExistingRestaurant() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+
+        catalogService.addDiscount(restaurant, 20);
+
+        assertEquals(20, restaurant.getDiscount());
+    }
+
+    // R6 – adding a discount to a restaurant not in the catalog throws IllegalArgumentException
+    @Test
+    void testAddDiscountToUnknownRestaurantThrows() {
+        Restaurant unknownRestaurant = new Restaurant("Unknown", location);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> catalogService.addDiscount(unknownRestaurant, 10));
+
+        assertEquals("This restaurant doesn't exist", exception.getMessage());
+    }
 }
+
