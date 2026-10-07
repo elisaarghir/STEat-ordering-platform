@@ -4,6 +4,7 @@ import fr.pns.teamc.steat.order.OrderController;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class SessionTest {
 
@@ -13,5 +14,20 @@ class SessionTest {
 
         assertNotNull(session);
         assertInstanceOf(OrderController.Order.class, session.order());
+    }
+
+    // US4 – completeOrder sends the same order to the OrderController
+    @Test
+    void testCompleteOrderCallsProcessOrder() {
+        App app = mock(App.class);
+        OrderController orderController = mock(OrderController.class);
+        when(app.getOrderController()).thenReturn(orderController);
+
+        OrderController.Order order = new OrderController(app).createOrder();
+        Session session = new Session(app);
+
+        session.completeOrder(order);
+
+        verify(orderController, times(1)).processOrder(order);
     }
 }

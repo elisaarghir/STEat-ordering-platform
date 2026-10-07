@@ -15,6 +15,11 @@ public class Session {
     public OrderController.Order order(){
         return APP_INSTANCE.getOrderController().createOrder();
     }
+
+    public void completeOrder(OrderController.Order order){
+        APP_INSTANCE.getOrderController().processOrder(order);
+    }
+
     public Stream<Restaurant> getCatalog() {
         return APP_INSTANCE.getCatalogService().getRestaurants();
     }
