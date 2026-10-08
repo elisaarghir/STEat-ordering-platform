@@ -230,4 +230,39 @@ class OrderControllerTest {
 
         assertEquals(List.of(new OrderItem(margherita, 2), new OrderItem(calzone, 1)), order.getOrderItems());
     }
+
+    //P1 - one order can be processed only once
+    @Test
+    void testProcessOrderRequestsPayment() {
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        PaymentService paymentService = mock(PaymentService.class);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        when(app.getPaymentService()).thenReturn(paymentService);
+        when(paymentService.requestPayment()).thenReturn(true);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order);
+
+        verify(paymentService, times(1)).requestPayment();
+    }
+
+    //P1 - an empty order does not request payment
+    @Test
+    void testProcessEmptyOrderDoesNotRequestPayment() {
+        App app = mock(App.class);
+        PaymentService paymentService = mock(PaymentService.class);
+        when(app.getPaymentService()).thenReturn(paymentService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+
+        controller.processOrder(order);
+
+        verify(app, never()).getPaymentService();
+        verifyNoInteractions(paymentService);
+    }
 }
