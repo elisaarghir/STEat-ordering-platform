@@ -20,7 +20,6 @@ public class OrderController {
     }
 
     public Order createOrder(){
-        new PaymentService();
         return new Order();
     }
 

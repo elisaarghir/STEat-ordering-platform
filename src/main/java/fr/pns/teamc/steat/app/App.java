@@ -4,6 +4,7 @@ import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
 
 public class App {
@@ -18,7 +19,7 @@ public class App {
         orderController = new OrderController(AppHolder.INSTANCE);
         catalogService = new CatalogService();
         deliveryService = new ExternalDeliveryService();
-        paymentService = new PaymentService();
+        paymentService = new ExternalPaymentService();
     }
 
     public OrderController getOrderController(){

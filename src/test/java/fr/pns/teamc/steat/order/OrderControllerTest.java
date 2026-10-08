@@ -7,6 +7,7 @@ import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -35,7 +36,7 @@ class OrderControllerTest {
         DeliveryService deliveryService = new ExternalDeliveryService();
 
         Mockito.when(appSingleton.getDeliveryService()).thenReturn(deliveryService);
-        Mockito.when(appSingleton.getPaymentService()).thenReturn(new PaymentService());
+        Mockito.when(appSingleton.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
@@ -159,7 +160,7 @@ class OrderControllerTest {
         App app = mock(App.class);
         DeliveryService deliveryService = spy(new ExternalDeliveryService());
         when(app.getDeliveryService()).thenReturn(deliveryService);
-        when(app.getPaymentService()).thenReturn(new PaymentService());
+        when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder();
@@ -181,7 +182,7 @@ class OrderControllerTest {
         App app = mock(App.class);
         DeliveryService deliveryService = spy(new ExternalDeliveryService(random));
         when(app.getDeliveryService()).thenReturn(deliveryService);
-        when(app.getPaymentService()).thenReturn(new PaymentService());
+        when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder();
@@ -218,7 +219,7 @@ class OrderControllerTest {
         App app = mock(App.class);
         DeliveryService deliveryService = spy(new ExternalDeliveryService());
         when(app.getDeliveryService()).thenReturn(deliveryService);
-        when(app.getPaymentService()).thenReturn(new PaymentService());
+        when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder();
