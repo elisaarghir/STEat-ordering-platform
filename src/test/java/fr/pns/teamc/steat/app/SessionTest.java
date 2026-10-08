@@ -1,6 +1,9 @@
 package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,5 +32,21 @@ class SessionTest {
         session.completeOrder(order);
 
         verify(orderController, times(1)).processOrder(order);
+    }
+
+    @Test
+    void testRegisterAddsUserToTheUserManagerOfApp() {
+        App app = mock(App.class);
+        UserManager userManager = mock(UserManager.class);
+        when(app.getUserManager()).thenReturn(userManager);
+        Location location = new Location("Antibes", "Avenue Robert Soleau", 45);
+
+        Session session = new Session(app);
+        UserProfile user = session.register("Julia", location);
+
+        assertEquals("Julia", user.getName());
+        assertEquals(location, user.getLocation());
+        verify(app, times(1)).getUserManager();
+        verify(userManager, times(1)).addUser(user);
     }
 }
