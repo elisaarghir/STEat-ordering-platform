@@ -3,6 +3,7 @@ package fr.pns.teamc.steat.delivery;
 import fr.pns.teamc.steat.other.Location;
 
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -21,7 +22,11 @@ public class ExternalDeliveryService implements DeliveryService {
             new Location("Nice", "Avenue des Diables Bleus", 24)
     );
 
+    static final double FAILURE_PROBABILITY = 0.2;
+    static final int MAX_DELAY_MINUTES = 30;
+
     private final Random random;
+    private final List<DeliveryEventListener> subscribers = new ArrayList<>();
 
     public ExternalDeliveryService(Random random) {
         this.random = random;
@@ -35,5 +40,37 @@ public class ExternalDeliveryService implements DeliveryService {
         LocalTime time = TIME_SLOTS.get(random.nextInt(TIME_SLOTS.size()));
         Location location = CAMPUS_LOCATIONS.get(random.nextInt(CAMPUS_LOCATIONS.size()));
         return new DeliveryInfos(time, location);
+    }
+
+    public void addListener(DeliveryEventListener listener) {
+        subscribers.add(listener);
+    }
+
+    public DeliveryEvent completeDelivery(DeliveryInfos infos) {
+        DeliveryStatus status = DeliveryStatus.SUCCESS;
+        if (random.nextDouble() < FAILURE_PROBABILITY) {
+            status = DeliveryStatus.FAILED;
+        }
+
+        int delay = random.nextInt(MAX_DELAY_MINUTES + 1);
+        LocalTime arrivalTime = infos.time().plusMinutes(delay);
+
+        DeliveryEvent event = new DeliveryEvent(infos, arrivalTime, status);
+        notifyListeners(event);
+        return event;
+    }
+
+    private void notifyListeners(DeliveryEvent event) {
+        for (DeliveryEventListener listener : subscribers) {
+            try {
+                if (event.status() == DeliveryStatus.SUCCESS) {
+                    listener.onDeliveryUpdate(event);
+                } else {
+                    listener.onDeliveryFailure(event);
+                }
+            } catch (RuntimeException e) {
+                System.out.println("A listener failed: " + e.getMessage());
+            }
+        }
     }
 }
