@@ -2,6 +2,7 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
@@ -166,6 +167,23 @@ class OrderControllerTest {
 
         verify(app).getDeliveryService();
         verify(deliveryService, times(1)).askForDelivery();
+    }
+
+    @Test
+    void testProcessOrderDoesNotNotifyDeliveryListeners() {
+        App app = mock(App.class);
+        ExternalDeliveryService deliveryService = new ExternalDeliveryService();
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        deliveryService.addListener(listener);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order);
+
+        verifyNoInteractions(listener);
     }
 
     // US4 – the external delivery service picks the time slot and the location with its Random
