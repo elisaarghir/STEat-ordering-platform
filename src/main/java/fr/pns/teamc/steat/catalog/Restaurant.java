@@ -3,7 +3,9 @@ package fr.pns.teamc.steat.catalog;
 import fr.pns.teamc.steat.other.Location;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 public class Restaurant {
@@ -12,6 +14,7 @@ public class Restaurant {
     private final RestaurantType restaurantType;
     private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
+    private final Set<Dish> unavailableDishes = new HashSet<>();
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
         this.name = name;
@@ -49,5 +52,23 @@ public class Restaurant {
         dishes.add(dish);
     }
 
+    // A dish is available when it is on the menu and not discontinued / out of stock
+    public boolean isDishAvailable(Dish dish) {
+        return dishes.contains(dish) && !unavailableDishes.contains(dish);
+    }
 
+    public void setDishAvailable(Dish dish, boolean available) {
+        if (!dishes.contains(dish)) {
+            throw new IllegalArgumentException("Unknown dish: " + dish.name());
+        }
+        if (available) {
+            unavailableDishes.remove(dish);
+        } else {
+            unavailableDishes.add(dish);
+        }
+    }
+
+    public Stream<Dish> getAvailableDishes() {
+        return dishes.stream().filter(this::isDishAvailable);
+    }
 }

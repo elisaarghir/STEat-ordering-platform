@@ -28,7 +28,7 @@ class DishTest {
     // R3 – each dish must have a name
     @Disabled("Bug #39: Dish accepts a blank name")
     @Test
-    void testDishWithBlankNameIsRejected() {
+    void ctestDishWithBlankNameIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("   ", 12, "Tomato, mozzarella, basil"));
     }
 
@@ -52,4 +52,21 @@ class DishTest {
     void testDishWithNegativeCostIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", -1, "Tomato, mozzarella, basil"));
     }
+
+    // AI3 – a dish keeps the category it was created with
+    @Test
+    void testDishKeepsItsCategory() {
+        Dish dish = new Dish("Tiramisu", 6, "Coffee and mascarpone", DishCategory.DESSERT);
+
+        assertEquals(DishCategory.DESSERT, dish.category());
+    }
+
+    // AI3 – a dish created without category belongs to the OTHER category
+    @Test
+    void testDishWithoutCategoryIsOther() {
+        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
+
+        assertEquals(DishCategory.OTHER, dish.category());
+    }
 }
+
