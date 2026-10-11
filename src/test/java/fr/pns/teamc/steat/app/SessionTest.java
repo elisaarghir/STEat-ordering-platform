@@ -41,10 +41,10 @@ class SessionTest {
         Location location = new Location("Antibes", "Avenue Robert Soleau", 45);
 
         Session session = new Session(app);
-        UserManager.UserProfile user = session.register("Julia", location);
+        UserProfile user = session.register("Julia", location);
 
-        assertEquals("Julia", user.name());
-        assertEquals(location, user.location());
+        assertEquals("Julia", user.getName());
+        assertEquals(location, user.getLocation());
         verify(app, times(1)).getUserManager();
         verify(userManager, times(1)).addUser(user);
     }

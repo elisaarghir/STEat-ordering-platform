@@ -3,7 +3,9 @@ package fr.pns.teamc.steat.app;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.stream.Stream;
 
@@ -22,8 +24,8 @@ public class Session {
         APP_INSTANCE.getOrderController().processOrder(order);
     }
 
-    public UserManager.UserProfile register(String name, Location location) {
-        return UserManager.UserFactory.createUser(APP_INSTANCE.getUserManager(), name, location);
+    public UserProfile register(String name, Location location) {
+        return APP_INSTANCE.getUserManager().factory().createUser(name, location);
     }
 
     public Stream<Restaurant> getCatalog() {

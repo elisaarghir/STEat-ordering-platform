@@ -16,10 +16,5 @@ public final class UserFactory {
         return user;
     }
 
-    public interface UserProfile {
-        String name();
-        Location location();
-    }
-
     private record UserProfileImpl(String name, Location location) implements UserProfile {}
 }

@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 public class UserManager {
 
-    private final List<UserFactory.UserProfile> users = new ArrayList<>();
+    private final List<UserProfile> users = new ArrayList<>();
     private final UserFactory factory;
 
     public UserManager() {
@@ -20,11 +20,11 @@ public class UserManager {
         return factory;
     }
 
-    void addUser(UserFactory.UserProfile user) {
+    void addUser(UserProfile user) {
         users.add(user);
     }
 
-    public Stream<UserFactory.UserProfile> getUsers() {
+    public Stream<UserProfile> getUsers() {
         return users.stream();
     }
 
