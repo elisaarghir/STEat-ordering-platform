@@ -10,12 +10,9 @@ import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Modifier;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Random;
@@ -39,8 +36,8 @@ class OrderControllerTest {
         Mockito.when(appSingleton.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         orderController = new OrderController(appSingleton);
-        margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-        calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese");
+        margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil", 10);
+        calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese", 10);
     }
 
     // OrderController can be instantiated

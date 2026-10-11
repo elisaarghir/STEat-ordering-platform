@@ -30,7 +30,7 @@ public class SeeAllDishesStepdefs {
         if (!exists) {
             catalog.addRestaurant(new Restaurant(restaurantName, new Location("Biot", "Route des Colles", 930)));
         }
-        catalog.addDish(restaurantName, new Dish(dishName, price, dishName + " description"));
+        catalog.addDish(restaurantName, new Dish(dishName, price, dishName + " description", 10));
     }
 
     @When("the user consults all the dishes")
