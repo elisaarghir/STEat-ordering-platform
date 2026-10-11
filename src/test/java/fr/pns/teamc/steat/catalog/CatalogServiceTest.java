@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalTime;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -30,7 +32,7 @@ class CatalogServiceTest {
     // C5 – the user can only select a pre-recorded restaurant
     @Test
     void testGetRestaurantWithNullNameThrows() {
-        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+        catalogService.addRestaurant(new Restaurant("PolyPizza", location, new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
 
         assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant(null));
     }
@@ -54,16 +56,16 @@ class CatalogServiceTest {
     @Disabled("Bug #40: CatalogService accepts two restaurants with the same name")
     @Test
     void testAddingRestaurantWithExistingNameIsRejected() {
-        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+        catalogService.addRestaurant(new Restaurant("PolyPizza", location, new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
 
-        assertThrows(IllegalArgumentException.class, () -> catalogService.addRestaurant(new Restaurant("PolyPizza", location)));
+        assertThrows(IllegalArgumentException.class, () -> catalogService.addRestaurant(new Restaurant("PolyPizza", location, new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0)))));
     }
 
     // R3 – only real dishes can be registered
     @Disabled("Bug #39: CatalogService.addDish accepts a null dish")
     @Test
     void testAddingNullDishThroughCatalogIsRejected() {
-        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+        catalogService.addRestaurant(new Restaurant("PolyPizza", location, new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
 
         assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("PolyPizza", null));
     }
