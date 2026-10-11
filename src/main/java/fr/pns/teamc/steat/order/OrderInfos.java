@@ -1,7 +1,6 @@
 package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
-import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.List;
 

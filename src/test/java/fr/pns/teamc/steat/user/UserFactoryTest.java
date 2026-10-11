@@ -14,18 +14,18 @@ class UserFactoryTest {
     void testCreateUserReturnsUserWithGivenData() {
         UserManager userManager = mock(UserManager.class);
 
-        UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
+        UserManager.UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
 
         assertNotNull(user);
-        assertEquals("Julia", user.getName());
-        assertEquals(location, user.getLocation());
+        assertEquals("Julia", user.name());
+        assertEquals(location, user.location());
     }
 
     @Test
     void testCreateUserAddsTheSameUserToTheManager() {
         UserManager userManager = mock(UserManager.class);
 
-        UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
+        UserManager.UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
 
         verify(userManager, times(1)).addUser(user);
         verifyNoMoreInteractions(userManager);
@@ -35,8 +35,8 @@ class UserFactoryTest {
     void testCreateUserReturnsNewInstanceEachTime() {
         UserManager userManager = mock(UserManager.class);
 
-        UserProfile user1 = UserManager.UserFactory.createUser(userManager, "Julia", location);
-        UserProfile user2 = UserManager.UserFactory.createUser(userManager, "Julia", location);
+        UserManager.UserProfile user1 = UserManager.UserFactory.createUser(userManager, "Julia", location);
+        UserManager.UserProfile user2 = UserManager.UserFactory.createUser(userManager, "Julia", location);
 
         assertNotSame(user1, user2);
     }
@@ -45,7 +45,7 @@ class UserFactoryTest {
     void testCreatedUserIsVisibleInTheManager() {
         UserManager userManager = new UserManager();
 
-        UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
+        UserManager.UserProfile user = UserManager.UserFactory.createUser(userManager, "Julia", location);
 
         assertTrue(userManager.getUsers().anyMatch(u -> u == user));
     }

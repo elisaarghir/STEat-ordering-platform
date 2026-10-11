@@ -4,7 +4,6 @@ import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.user.UserManager;
-import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.stream.Stream;
 
@@ -23,7 +22,7 @@ public class Session {
         APP_INSTANCE.getOrderController().processOrder(order);
     }
 
-    public UserProfile register(String name, Location location) {
+    public UserManager.UserProfile register(String name, Location location) {
         return UserManager.UserFactory.createUser(APP_INSTANCE.getUserManager(), name, location);
     }
 

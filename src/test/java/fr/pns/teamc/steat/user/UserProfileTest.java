@@ -10,9 +10,9 @@ class UserProfileTest {
     @Test
     void testUserProfileKeepsNameAndLocation() {
         Location location = new Location("Antibes", "Chemin des Combes", 7);
-        UserProfile user = new UserProfile("Ivan", location);
+        UserManager.UserProfile user = new UserManager.UserProfile("Ivan", location);
 
-        assertEquals("Ivan", user.getName());
-        assertEquals(location, user.getLocation());
+        assertEquals("Ivan", user.name());
+        assertEquals(location, user.location());
     }
 }

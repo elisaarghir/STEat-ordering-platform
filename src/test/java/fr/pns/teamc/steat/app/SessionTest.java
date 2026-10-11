@@ -3,7 +3,6 @@ package fr.pns.teamc.steat.app;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.user.UserManager;
-import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,10 +41,10 @@ class SessionTest {
         Location location = new Location("Antibes", "Avenue Robert Soleau", 45);
 
         Session session = new Session(app);
-        UserProfile user = session.register("Julia", location);
+        UserManager.UserProfile user = session.register("Julia", location);
 
-        assertEquals("Julia", user.getName());
-        assertEquals(location, user.getLocation());
+        assertEquals("Julia", user.name());
+        assertEquals(location, user.location());
         verify(app, times(1)).getUserManager();
         verify(userManager, times(1)).addUser(user);
     }
