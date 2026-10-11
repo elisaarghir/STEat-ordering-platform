@@ -1,7 +1,8 @@
 package fr.pns.teamc.steat.catalog;
 
-import java.util.Objects;
-
-public record Dish(String name, int cost, String description) {
-
+public record Dish(String name, int cost, String description, int preparationTime) {
+    public Dish {
+        if (preparationTime <= 0)
+            throw new IllegalArgumentException("Preparation time must be strictly positive");
+    }
 }

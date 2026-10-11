@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Modifier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,9 +60,9 @@ class RestaurantTest {
     @Disabled("Bug #39: Restaurant accepts two dishes with the same name")
     @Test
     void testAddingDishWithExistingNameIsRejected() {
-        restaurant.addDish(new Dish("Margherita", 12, "Tomato, mozzarella, basil"));
+        restaurant.addDish(new Dish("Margherita", 12, "Tomato, mozzarella, basil", 10));
 
-        assertThrows(IllegalArgumentException.class, () -> restaurant.addDish(new Dish("Margherita", 9, "Another margherita")));
+        assertThrows(IllegalArgumentException.class, () -> restaurant.addDish(new Dish("Margherita", 9, "Another margherita", 10)));
     }
 
     // R3 – asking for an unknown dish fails like CatalogService.getRestaurant

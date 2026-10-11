@@ -38,7 +38,7 @@ class CatalogServiceTest {
     // R3 – dishes can only be registered in an existing restaurant
     @Test
     void testAddDishToUnknownRestaurantThrows() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
+        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil", 10);
 
         assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("Unknown", dish));
     }
