@@ -21,8 +21,9 @@ class UserManagerTest {
     @Test
     @Disabled
     void testAddUser() {
+        // TODO: Same here, addUser has a package access, is the test necessary ?
         long usersBefore = userManager.getUsers().count();
-        UserManager.UserProfile user = new UserManager.UserProfile("Julia", location);
+        UserProfile user = userManager.factory().createUser("Julia", location);
 
         userManager.addUser(user);
 
@@ -38,9 +39,10 @@ class UserManagerTest {
     @Test
     @Disabled
     void testManagersAreIndependent() {
+        //TODO: check first todo
         UserManager otherManager = new UserManager();
         long otherUsersBefore = otherManager.getUsers().count();
-        UserManager.UserProfile user = new UserManager.UserProfile("Julia", location);
+        UserProfile user = userManager.factory().createUser("Julia", location);
 
         userManager.addUser(user);
 

@@ -9,8 +9,9 @@ class UserProfileTest {
 
     @Test
     void testUserProfileKeepsNameAndLocation() {
+        UserManager userManager = new UserManager();
         Location location = new Location("Antibes", "Chemin des Combes", 7);
-        UserManager.UserProfile user = new UserManager.UserProfile("Ivan", location);
+        UserProfile user = userManager.factory().createUser("Ivan", location);
 
         assertEquals("Ivan", user.name());
         assertEquals(location, user.location());
