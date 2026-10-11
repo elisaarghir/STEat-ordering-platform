@@ -1,6 +1,7 @@
 package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +18,8 @@ public class OrderSaver {
         return orders.stream();
     }
 
-    public void saveOrder(OrderController.Order order, DeliveryInfos deliveryInfos){
-        OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems());
+    public void saveOrder(OrderController.Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
+        OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems(), userProfile);
 
         orders.add(orderInfos);
     }

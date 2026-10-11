@@ -20,8 +20,8 @@ public class Session {
         return APP_INSTANCE.getOrderController().createOrder();
     }
 
-    public void completeOrder(OrderController.Order order){
-        APP_INSTANCE.getOrderController().processOrder(order);
+    public void completeOrder(UserProfile userProfile, OrderController.Order order){
+        APP_INSTANCE.getOrderController().processOrder(userProfile, order);
     }
 
     public UserProfile register(String name, Location location) {
