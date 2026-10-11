@@ -14,8 +14,9 @@ public class OrderSaver {
         orders = new ArrayList<>();
     }
 
-    public Stream<OrderInfos> getOrders() {
-        return orders.stream();
+    public Stream<OrderInfos> getOrders(UserProfile userProfile) {
+
+        return orders.stream().filter(o -> o.userProfile().equals(userProfile));
     }
 
     public void saveOrder(OrderController.Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
