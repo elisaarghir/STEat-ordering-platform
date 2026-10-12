@@ -1,4 +1,4 @@
-package fr.pns.teamc.steat.catalog;
+package fr.pns.teamc.steat.capacityPolicy;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -7,7 +7,6 @@ import java.time.LocalTime;
 import java.util.*;
 
 public class OpeningSchedule {
-
     private final Map<DayOfWeek, List<OpeningHours>> hoursByDay;
 
     public OpeningSchedule() {

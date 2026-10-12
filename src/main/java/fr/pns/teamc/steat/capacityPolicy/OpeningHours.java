@@ -1,4 +1,4 @@
-package fr.pns.teamc.steat.catalog;
+package fr.pns.teamc.steat.capacityPolicy;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;

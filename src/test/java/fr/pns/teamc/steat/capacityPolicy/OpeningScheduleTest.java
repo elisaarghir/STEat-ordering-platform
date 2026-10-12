@@ -1,4 +1,4 @@
-package fr.pns.teamc.steat.catalog;
+package fr.pns.teamc.steat.capacityPolicy;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

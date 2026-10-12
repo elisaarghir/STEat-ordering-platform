@@ -1,5 +1,11 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.app.App;
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
+import fr.pns.teamc.steat.order.Order;
+import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -14,6 +20,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.mock;
 
 class RestaurantTest {
 
@@ -87,6 +96,25 @@ class RestaurantTest {
     }
 
     @Test
+    void testRestaurantExposesItsTypeAndLocation() {
+        assertEquals(RestaurantType.RESTAURANT, restaurant.getRestaurantType());
+        assertSame(location, restaurant.getLocation());
+    }
+
+    @Test
+    void testAddedDishCanBeRetrieved() {
+        Dish dish = new Dish("Margherita", 12, "Tomato and mozzarella", 20);
+        restaurant.addDish(dish);
+
+        assertSame(dish, restaurant.getDish("Margherita"));
+    }
+
+    @Test
+    void testRestaurantExposesItsOpeningSchedule() {
+        assertNotNull(restaurant.getOpeningSchedule());
+    }
+
+    @Test
     void testRestaurantUsesConfiguredOpeningHours() {
         restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
 
@@ -98,5 +126,38 @@ class RestaurantTest {
         restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
 
         assertEquals(LocalDateTime.of(2026, 10, 12, 12, 0), restaurant.getNextOpeningDateTime(LocalDateTime.of(2026, 10, 12, 10, 0)));
+    }
+
+    @Test
+    void testRestaurantPreparationScheduleIsInitiallyEmpty() {
+        assertTrue(restaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testRestaurantStoresPreparationInCookSchedule() {
+        OrderController orderController = new OrderController(mock(App.class));
+
+        Order order = orderController.createOrder();
+        order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 1);
+        OrderItem orderItem = order.getOrderItems().getFirst();
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0),
+                LocalDateTime.of(2026, 10, 12, 12, 20));
+
+        restaurant.addPreparation(0, timeSlot, orderItem);
+
+        assertEquals(orderItem, restaurant.getPreparationSchedule().getCookSchedule(0).get(timeSlot));
+    }
+
+    @Test
+    void testRestaurantStoresOrderInFixedSlotWithoutAssigningCook() {
+        Order order = new OrderController(mock(App.class)).createOrder();
+        order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 2);
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0),
+                LocalDateTime.of(2026, 10, 12, 12, 30));
+
+        restaurant.addOrderToFixedSlot(timeSlot, order);
+
+        assertEquals(2, restaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
+        assertTrue(restaurant.getPreparationSchedule().getCookSchedule(0).isEmpty());
     }
 }

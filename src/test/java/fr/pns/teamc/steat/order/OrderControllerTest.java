@@ -5,7 +5,6 @@ import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
-import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -84,6 +83,7 @@ class OrderControllerTest {
         assertEquals(1, items.size());
 
         OrderItem item = items.getFirst();
+        assertSame(order, item.order());
         assertEquals(margherita, item.dish());
         assertEquals(2, item.amount());
     }
@@ -122,8 +122,10 @@ class OrderControllerTest {
     // OrderItem correctly stores dish and amount
     @Test
     void testOrderItemRecord() {
-        OrderItem item = new OrderItem(margherita, 3);
+        Order order = orderController.createOrder();
+        OrderItem item = new OrderItem(order, margherita, 3);
 
+        assertSame(order, item.order());
         assertEquals(margherita, item.dish());
         assertEquals(3, item.amount());
     }
@@ -131,9 +133,10 @@ class OrderControllerTest {
     // OrderItem equality
     @Test
     void testOrderItemEqualsAndHashCode() {
-        OrderItem item1 = new OrderItem(margherita, 2);
-        OrderItem item2 = new OrderItem(margherita, 2);
-        OrderItem item3 = new OrderItem(calzone, 2);
+        Order order = orderController.createOrder();
+        OrderItem item1 = new OrderItem(order, margherita, 2);
+        OrderItem item2 = new OrderItem(order, margherita, 2);
+        OrderItem item3 = new OrderItem(order, calzone, 2);
 
         assertEquals(item1, item2);
         assertNotEquals(item1, item3);
@@ -222,10 +225,11 @@ class OrderControllerTest {
         Order order = controller.createOrder();
         order.addDish(margherita, 2);
         order.addDish(calzone, 1);
+        List<OrderItem> itemsBeforeProcessing = order.getOrderItems();
 
         controller.processOrder(order);
 
-        assertEquals(List.of(new OrderItem(margherita, 2), new OrderItem(calzone, 1)), order.getOrderItems());
+        assertEquals(itemsBeforeProcessing, order.getOrderItems());
     }
 
     //P1 - one order can be processed only once

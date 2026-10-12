@@ -1,7 +1,7 @@
 package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.catalog.Restaurant;
-import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.Order;
 
 import java.util.stream.Stream;
 
@@ -12,11 +12,11 @@ public class Session {
         APP_INSTANCE = appInstance;
     }
 
-    public OrderController.Order order(){
+    public Order order() {
         return APP_INSTANCE.getOrderController().createOrder();
     }
 
-    public void completeOrder(OrderController.Order order){
+    public void completeOrder(Order order) {
         APP_INSTANCE.getOrderController().processOrder(order);
     }
 

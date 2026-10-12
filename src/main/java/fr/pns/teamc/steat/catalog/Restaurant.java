@@ -1,5 +1,11 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.OpeningSchedule;
+import fr.pns.teamc.steat.capacityPolicy.PreparationSchedule;
+import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
+import fr.pns.teamc.steat.order.Order;
+import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.other.Location;
 
 import java.time.DayOfWeek;
@@ -15,12 +21,18 @@ public class Restaurant {
     private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
     private final OpeningSchedule openingSchedule;
+    private final PreparationSchedule preparationSchedule;
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
+        this(name, restaurantType, location, 1);
+    }
+
+    public Restaurant(String name, RestaurantType restaurantType, Location location, int numberOfCooks) {
         this.name = name;
         this.restaurantType = restaurantType;
         this.location = location;
         this.openingSchedule = new OpeningSchedule();
+        this.preparationSchedule = new PreparationSchedule(numberOfCooks);
     }
 
     public Restaurant(String name, Location location) {
@@ -68,5 +80,17 @@ public class Restaurant {
 
     public LocalDateTime getNextOpeningDateTime(LocalDateTime dateTime) {
         return openingSchedule.getNextOpeningDateTime(dateTime);
+    }
+
+    public PreparationSchedule getPreparationSchedule() {
+        return preparationSchedule;
+    }
+
+    public void addPreparation(int cookIndex, TimeSlot timeSlot, OrderItem orderItem) {
+        preparationSchedule.addPreparation(cookIndex, timeSlot, orderItem);
+    }
+
+    public void addOrderToFixedSlot(TimeSlot timeSlot, Order order) {
+        preparationSchedule.addOrderToFixedSlot(timeSlot, order);
     }
 }

@@ -1,5 +1,6 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,7 @@ class SessionTest {
         Session session = App.createSession();
 
         assertNotNull(session);
-        assertInstanceOf(OrderController.Order.class, session.order());
+        assertInstanceOf(Order.class, session.order());
     }
 
     // US4 – completeOrder sends the same order to the OrderController
@@ -23,7 +24,7 @@ class SessionTest {
         OrderController orderController = mock(OrderController.class);
         when(app.getOrderController()).thenReturn(orderController);
 
-        OrderController.Order order = new OrderController(app).createOrder();
+        Order order = new OrderController(app).createOrder();
         Session session = new Session(app);
 
         session.completeOrder(order);
