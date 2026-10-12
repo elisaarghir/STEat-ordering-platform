@@ -94,4 +94,16 @@ public class CatalogService {
         }
         restaurant.addDiscount(amount);
     }
+
+    public void addLoyaltyDiscount(UserProfile staff, int amount, int nbPreviousOrder){
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add a discount dishes");
+        }
+        Restaurant restaurant = restaurants.get(infos.id());
+        if (restaurant == null) {
+            throw new IllegalArgumentException("This restaurant doesn't exist");
+        }
+        restaurant.addLoyaltyDiscount(amount,nbPreviousOrder);
+    }
 }
