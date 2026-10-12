@@ -2,8 +2,12 @@ package fr.pns.teamc.steat.recommendation;
 
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.DishCategory;
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderController.Order;
+import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +34,9 @@ class ResilientRecommendationStrategyTest {
 
     @BeforeEach
     void setUp() {
-        order = new OrderController(null).createOrder();
+        UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", new Location("Nice", "foo", 1));
+        order = new OrderController(null).createOrder(user, restaurant);
         tiramisu = new Dish("Tiramisu", 6, "Coffee and mascarpone", DishCategory.DESSERT);
         cola = new Dish("Cola", 3, "Soft drink", DishCategory.DRINK);
         primary = mock(RecommendationStrategy.class);

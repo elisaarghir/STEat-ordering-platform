@@ -102,7 +102,7 @@ class OrderControllerTest {
         assertEquals(1, items.size());
 
         OrderItem item = items.getFirst();
-        assertEquals(margherita, item.getDish());
+        assertEquals(margherita, item.dish());
         assertEquals(2, item.getAmount());
     }
 
@@ -116,9 +116,9 @@ class OrderControllerTest {
         List<OrderItem> items = order.getOrderItems();
         assertEquals(2, items.size());
 
-        assertEquals(margherita, items.get(0).getDish());
+        assertEquals(margherita, items.get(0).dish());
         assertEquals(2, items.get(0).getAmount());
-        assertEquals(calzone, items.get(1).getDish());
+        assertEquals(calzone, items.get(1).dish());
         assertEquals(1, items.get(1).getAmount());
     }
 
@@ -140,9 +140,9 @@ class OrderControllerTest {
     // OrderItem correctly stores dish and amount
     @Test
     void testOrderItemRecord() {
-        OrderItem item = new OrderItem(margherita, 3,pizzeria,2);
+        OrderItem item = new OrderItem(margherita, 3, pizzeria, 2);
 
-        assertEquals(margherita, item.getDish());
+        assertEquals(margherita, item.dish());
         assertEquals(3, item.getAmount());
     }
 
@@ -601,8 +601,10 @@ class OrderControllerTest {
         RecommendationStrategy strategy = mock(RecommendationStrategy.class);
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
+        UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
 
-        assertTrue(controller.getRecommendations(controller.createOrder()).isEmpty());
+        assertTrue(controller.getRecommendations(controller.createOrder(user, restaurant)).isEmpty());
         verifyNoInteractions(strategy);
     }
 
@@ -613,7 +615,9 @@ class OrderControllerTest {
         RecommendationStrategy strategy = mock(RecommendationStrategy.class);
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        Order order = controller.createOrder(user, restaurant);
         order.addDish(margherita, 1);
         when(strategy.suggest(order)).thenReturn(List.of(calzone));
 

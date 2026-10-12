@@ -84,7 +84,8 @@ public class RecommendationStepdefs {
     @Given("a customer who is ordering")
     public void aCustomerWhoIsOrdering() {
         customer = userManager.getUsers().findFirst().orElseThrow();
-        order = orderController.createOrder();
+        Restaurant restaurant = catalog.getRestaurants().findFirst().orElseThrow();
+        order = orderController.createOrder(customer, restaurant);
     }
 
     @Given("the order contains {string}")
@@ -202,7 +203,8 @@ public class RecommendationStepdefs {
 
     private void saveOrderOfAnotherUser(String... dishNames) {
         UserProfile other = userManager.getUsers().skip(1).findFirst().orElseThrow();
-        Order past = orderController.createOrder();
+        Restaurant restaurant = catalog.getRestaurants().findFirst().orElseThrow();
+        Order past = orderController.createOrder(other, restaurant);
         for (String name : dishNames) {
             past.addDish(findDish(name), 1);
         }

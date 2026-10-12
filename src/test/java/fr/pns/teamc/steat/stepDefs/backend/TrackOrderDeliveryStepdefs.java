@@ -96,7 +96,7 @@ public class TrackOrderDeliveryStepdefs {
     @Then("the order of {string} has the delivery status {string}")
     public void theOrderHasTheDeliveryStatus(String dishName, String status) {
         OrderInfos orderInfos = orderController.getOrderSaver().getOrders(user)
-                .filter(o -> o.kart().get(0).getDish().name().equals(dishName))
+                .filter(o -> o.kart().get(0).dish().name().equals(dishName))
                 .findFirst()
                 .orElseThrow();
         assertEquals(DeliveryStatus.valueOf(status), orderInfos.deliveryStatus());

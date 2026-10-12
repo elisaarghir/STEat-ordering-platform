@@ -38,7 +38,7 @@ public class OrderItem {
         return dish.cost()*amount*(100-restaurant.getTotalDiscount(nbPreviousOrder))/100;
     }
 
-    public Dish getDish() {
+    public Dish dish() {
         return dish;
     }
 }
