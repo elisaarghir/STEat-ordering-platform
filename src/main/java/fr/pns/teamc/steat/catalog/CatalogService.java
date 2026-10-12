@@ -86,7 +86,7 @@ public class CatalogService {
     public void addDiscount(UserProfile staff, int amount){
         RestaurantInfos infos = staff.restaurantInfos();
         if (infos == null) {
-            throw new SecurityException("Only restaurant staff can remove dishes");
+            throw new SecurityException("Only restaurant staff can add a discount dishes");
         }
         Restaurant restaurant = restaurants.get(infos.id());
         if (restaurant == null) {
