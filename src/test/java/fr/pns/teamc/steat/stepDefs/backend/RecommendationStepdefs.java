@@ -122,14 +122,6 @@ public class RecommendationStepdefs {
         };
     }
 
-    @Given("the dish {string} is no longer active in the menu")
-    public void theDishIsNoLongerActive(String dishName) {
-        Dish dish = findDish(dishName);
-        catalog.getRestaurants()
-                .filter(restaurant -> restaurant.getDishes().anyMatch(dish::equals))
-                .forEach(restaurant -> restaurant.setDishAvailable(dish, false));
-    }
-
     @Given("{string} is the dish most frequently ordered with {string}")
     public void isTheDishMostFrequentlyOrderedWith(String dishName, String otherDishName) {
         // 2 past orders with both dishes, 1 past order with another companion

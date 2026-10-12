@@ -2,7 +2,6 @@ package fr.pns.teamc.steat.recommendation;
 
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
-import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.order.OrderItem;
 
@@ -15,7 +14,7 @@ import java.util.Random;
  * Mock of the external AI service.
  * Like a real external service, it knows nothing about the menu rules:
  * it returns raw suggestions (at most 3, picked randomly in the whole catalog)
- * that may be unavailable, from another restaurant or of the same category.
+ * that may be from another restaurant or of the same category.
  * Filtering them is the job of SuggestionValidator.
  */
 public class MockExternalAIServiceClient implements ExternalAIServiceClient {
@@ -41,7 +40,7 @@ public class MockExternalAIServiceClient implements ExternalAIServiceClient {
                 .toList();
 
         List<Dish> candidates = new ArrayList<>(catalogService.getRestaurants()
-                .flatMap(Restaurant::getDishes)
+                .flatMap(restaurant -> restaurant.getDishes())
                 .filter(dish -> !alreadyOrdered.contains(dish))
                 .distinct()
                 .toList());

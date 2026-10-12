@@ -131,17 +131,6 @@ class LocalFallbackStrategyTest {
         assertEquals(List.of(cola), strategy.suggest(orderOf(margherita)));
     }
 
-    // AI3 – an unavailable dish is skipped: the next most frequent dish is suggested
-    @Test
-    void testSkipsAnUnavailableDish() {
-        saveOrder(alice, margherita, cola);
-        saveOrder(alice, margherita, cola);
-        saveOrder(alice, margherita, tiramisu);
-        polyPizza.setDishAvailable(cola, false);
-
-        assertEquals(List.of(tiramisu), strategy.suggest(orderOf(margherita)));
-    }
-
     // AI3 – on a tie, the dish with the smallest name is suggested
     @Test
     void testTieIsBrokenByName() {

@@ -1,4 +1,4 @@
- package fr.pns.teamc.steat.catalog;
+package fr.pns.teamc.steat.catalog;
 
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,65 +82,4 @@ class RestaurantTest {
         assertTrue(Modifier.isPrivate(modifiers));
         assertTrue(Modifier.isFinal(modifiers));
     }
-
-    // AI3 – a dish added to the menu is available by default
-    @Test
-    void testAddedDishIsAvailableByDefault() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-        restaurant.addDish(dish);
-
-        assertTrue(restaurant.isDishAvailable(dish));
-    }
-
-    // AI3 – a dish marked unavailable is no longer available
-    @Test
-    void testDishCanBeMarkedUnavailable() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-        restaurant.addDish(dish);
-
-        restaurant.setDishAvailable(dish, false);
-
-        assertFalse(restaurant.isDishAvailable(dish));
-    }
-
-    // AI3 – an unavailable dish can be made available again
-    @Test
-    void testDishCanBeMadeAvailableAgain() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-        restaurant.addDish(dish);
-        restaurant.setDishAvailable(dish, false);
-
-        restaurant.setDishAvailable(dish, true);
-
-        assertTrue(restaurant.isDishAvailable(dish));
-    }
-
-    // AI3 – a dish that is not on the menu is not available
-    @Test
-    void testDishNotOnTheMenuIsNotAvailable() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-
-        assertFalse(restaurant.isDishAvailable(dish));
-    }
-
-    // AI3 – the availability of an unknown dish cannot be changed
-    @Test
-    void testSetAvailabilityOfUnknownDishIsRejected() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-
-        assertThrows(IllegalArgumentException.class, () -> restaurant.setDishAvailable(dish, false));
-    }
-
-    // AI3 – getAvailableDishes only returns the dishes that are available
-    @Test
-    void testGetAvailableDishesExcludesUnavailableDishes() {
-        Dish margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-        Dish calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese");
-        restaurant.addDish(margherita);
-        restaurant.addDish(calzone);
-        restaurant.setDishAvailable(calzone, false);
-
-        assertEquals(java.util.List.of(margherita), restaurant.getAvailableDishes().toList());
-    }
 }
-

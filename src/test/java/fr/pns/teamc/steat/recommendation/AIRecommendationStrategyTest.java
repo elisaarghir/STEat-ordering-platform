@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 class AIRecommendationStrategyTest {
 
     private Restaurant polyPizza;
+    private Dish margherita;
     private Dish tiramisu;
     private Dish pannaCotta;
     private Dish cola;
@@ -32,7 +33,7 @@ class AIRecommendationStrategyTest {
 
     @BeforeEach
     void setUp() {
-        Dish margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil", DishCategory.MAIN);
+        margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil", DishCategory.MAIN);
         tiramisu = new Dish("Tiramisu", 6, "Coffee and mascarpone", DishCategory.DESSERT);
         pannaCotta = new Dish("Panna cotta", 5, "Cream and caramel", DishCategory.DESSERT);
         cola = new Dish("Cola", 3, "Soft drink", DishCategory.DRINK);
@@ -64,15 +65,6 @@ class AIRecommendationStrategyTest {
 
         assertEquals(List.of(tiramisu, cola), strategy.suggest(order));
         verify(aiServiceClient).getSuggestions(order);
-    }
-
-    // AI3 – a suggestion rejected by the validator (unavailable dish) is not returned
-    @Test
-    void testUnavailableSuggestionIsRejected() {
-        polyPizza.setDishAvailable(tiramisu, false);
-        when(aiServiceClient.getSuggestions(order)).thenReturn(List.of(tiramisu, cola));
-
-        assertEquals(List.of(cola), strategy.suggest(order));
     }
 
     // AI3 – a suggestion of another restaurant is rejected

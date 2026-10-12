@@ -64,16 +64,6 @@ class SuggestionValidatorTest {
         assertEquals(List.of(tiramisu, cola), result);
     }
 
-    // AI3 – a dish that is not available in the menu is discarded
-    @Test
-    void testUnavailableDishIsDiscarded() {
-        polyPizza.setDishAvailable(tiramisu, false);
-
-        List<Dish> result = validator.validate(order, List.of(tiramisu, cola));
-
-        assertEquals(List.of(cola), result);
-    }
-
     // AI3 – a dish of another restaurant is discarded
     @Test
     void testDishFromAnotherRestaurantIsDiscarded() {
@@ -111,11 +101,9 @@ class SuggestionValidatorTest {
     // AI3 – a discarded dish does not use up one of the 2 places
     @Test
     void testDiscardedDishesDoNotCountInTheLimit() {
-        polyPizza.setDishAvailable(tiramisu, false);
+        List<Dish> result = validator.validate(order, List.of(burger, tiramisu, cola, salad));
 
-        List<Dish> result = validator.validate(order, List.of(tiramisu, burger, cola, salad));
-
-        assertEquals(List.of(cola, salad), result);
+        assertEquals(List.of(tiramisu, cola), result);
     }
 
     // AI3 – the same dish suggested twice is kept once

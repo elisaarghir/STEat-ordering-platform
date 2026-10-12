@@ -15,7 +15,7 @@ import java.util.Set;
 
 /**
  * Keeps only the raw suggestions that respect the business rules:
- * same restaurant as the order, dish currently available,
+ * same restaurant as the order,
  * at most one dish per category, at most 2 dishes.
  * The order of the raw suggestions is preserved.
  */
@@ -45,7 +45,7 @@ public class SuggestionValidator {
                 break;
             }
             if (dish != null
-                    && restaurant.get().isDishAvailable(dish)
+                    && restaurant.get().getDishes().anyMatch(dish::equals)
                     && usedCategories.add(dish.category())) {
                 validated.add(dish);
             }
