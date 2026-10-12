@@ -21,7 +21,7 @@ public class AppRunner {
     public void run(){
 
         System.out.println("AppRunner -- Running");
-        session.order();
+        session.getCatalog().findFirst().ifPresent(session::order);
 
     }
 }

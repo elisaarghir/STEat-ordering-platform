@@ -1,7 +1,14 @@
 package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
+import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
+import fr.pns.teamc.steat.capacityPolicy.FixedSlotCapacityPolicy;
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
+import fr.pns.teamc.steat.capacityPolicy.WorkloadCapacityPolicy;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantType;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
@@ -12,8 +19,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,6 +33,7 @@ import static org.mockito.Mockito.*;
 class OrderControllerTest {
 
     private OrderController orderController;
+    private Restaurant restaurant;
     private Dish margherita;
     private Dish calzone;
 
@@ -30,9 +42,12 @@ class OrderControllerTest {
 
         App appSingleton = Mockito.mock(App.class);
         DeliveryService deliveryService = new ExternalDeliveryService();
+        restaurant = mock(Restaurant.class);
 
         Mockito.when(appSingleton.getDeliveryService()).thenReturn(deliveryService);
         Mockito.when(appSingleton.getPaymentService()).thenReturn(new ExternalPaymentService());
+        when(restaurant.getPreparationTime(any(Order.class), any(LocalDateTime.class))).thenAnswer(invocation -> invocation.<LocalDateTime>getArgument(1).plusMinutes(30));
+        when(restaurant.reservePreparation(any(Order.class), any(LocalDateTime.class))).thenAnswer(invocation -> invocation.<LocalDateTime>getArgument(1).plusMinutes(30));
 
         orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil", 10);
@@ -48,15 +63,21 @@ class OrderControllerTest {
     // createOrder returns a non-null Order instance
     @Test
     void testCreateOrderNotNull() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         assertNotNull(order);
+        assertSame(restaurant, order.getRestaurant());
+    }
+
+    @Test
+    void testCreateOrderRejectsNullRestaurant() {
+        assertThrows(IllegalArgumentException.class, () -> orderController.createOrder(null));
     }
 
     // each call to createOrder creates a distinct Order instance
     @Test
     void testCreateOrderReturnsNewInstanceEachTime() {
-        Order order1 = orderController.createOrder();
-        Order order2 = orderController.createOrder();
+        Order order1 = orderController.createOrder(restaurant);
+        Order order2 = orderController.createOrder(restaurant);
 
         assertNotNull(order1);
         assertNotNull(order2);
@@ -66,7 +87,7 @@ class OrderControllerTest {
     // Order contains an items list initialized to empty
     @Test
     void testOrderInitiallyHasEmptyItems() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         List<OrderItem> items = order.getOrderItems();
 
         assertNotNull(items);
@@ -76,7 +97,7 @@ class OrderControllerTest {
     // add a dish to an order adds an OrderItem with dish and amount
     @Test
     void testAddDishToOrder() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         order.addDish(margherita, 2);
 
         List<OrderItem> items = order.getOrderItems();
@@ -91,7 +112,7 @@ class OrderControllerTest {
     // add multiple dishes to an order
     @Test
     void testAddMultipleDishesToOrder() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         order.addDish(margherita, 2);
         order.addDish(calzone, 1);
 
@@ -107,8 +128,8 @@ class OrderControllerTest {
     // adding dishes to one order does not affect other orders
     @Test
     void testOrdersAreIndependent() {
-        Order order1 = orderController.createOrder();
-        Order order2 = orderController.createOrder();
+        Order order1 = orderController.createOrder(restaurant);
+        Order order2 = orderController.createOrder(restaurant);
 
         order1.addDish(margherita, 3);
 
@@ -122,7 +143,7 @@ class OrderControllerTest {
     // OrderItem correctly stores dish and amount
     @Test
     void testOrderItemRecord() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         OrderItem item = new OrderItem(order, margherita, 3);
 
         assertSame(order, item.order());
@@ -133,7 +154,7 @@ class OrderControllerTest {
     // OrderItem equality
     @Test
     void testOrderItemEqualsAndHashCode() {
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
         OrderItem item1 = new OrderItem(order, margherita, 2);
         OrderItem item2 = new OrderItem(order, margherita, 2);
         OrderItem item3 = new OrderItem(order, calzone, 2);
@@ -145,7 +166,7 @@ class OrderControllerTest {
     @Test
     void testOrderCompletion(){
 
-        Order order = orderController.createOrder();
+        Order order = orderController.createOrder(restaurant);
 
         order.addDish(margherita, 100);
         order.addDish(calzone, 500);
@@ -163,7 +184,7 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
         order.addDish(margherita, 2);
 
         controller.processOrder(order);
@@ -185,7 +206,7 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
         order.addDish(calzone, 1);
 
         controller.processOrder(order);
@@ -193,8 +214,7 @@ class OrderControllerTest {
         verify(random).nextInt(4);
         verify(random).nextInt(3);
         verify(deliveryService).askForDelivery();
-        assertEquals(new DeliveryInfos(LocalTime.of(12, 30), new Location("Biot", "Route des Colles", 930)),
-                deliveryService.askForDelivery());
+        assertEquals(new DeliveryInfos(LocalTime.of(12, 30), new Location("Biot", "Route des Colles", 930)), deliveryService.askForDelivery());
     }
 
     // US4 – an empty order is not sent to the external delivery service
@@ -205,7 +225,7 @@ class OrderControllerTest {
         when(app.getDeliveryService()).thenReturn(deliveryService);
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
 
         controller.processOrder(order);
 
@@ -222,7 +242,7 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
         order.addDish(margherita, 2);
         order.addDish(calzone, 1);
         List<OrderItem> itemsBeforeProcessing = order.getOrderItems();
@@ -243,7 +263,7 @@ class OrderControllerTest {
         when(paymentService.requestPayment()).thenReturn(true);
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
         order.addDish(margherita, 2);
 
         controller.processOrder(order);
@@ -259,11 +279,91 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(paymentService);
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(restaurant);
 
         controller.processOrder(order);
 
         verify(app, never()).getPaymentService();
         verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void testSuccessfulOrderReservesFixedSlotCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        TimeSlot timeSlot = new TimeSlot(evaluationTime, evaluationTime.plusMinutes(30));
+        Restaurant fixedSlotRestaurant = restaurantWithPolicy(new FixedSlotCapacityPolicy(Map.of(timeSlot, 3)));
+        App app = appWithPaymentResult(true);
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder(fixedSlotRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order, evaluationTime);
+
+        assertEquals(timeSlot.endTime(), order.getPreparationTime());
+        assertEquals(2, fixedSlotRestaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
+    }
+
+    @Test
+    void testSuccessfulOrderReservesWorkloadCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        Restaurant workloadRestaurant = restaurantWithPolicy(new WorkloadCapacityPolicy());
+        App app = appWithPaymentResult(true);
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder(workloadRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order, evaluationTime);
+
+        assertEquals(evaluationTime.plusMinutes(10), order.getPreparationTime());
+        assertEquals(2, workloadRestaurant.getPreparationSchedule().getScheduledUnitCount(order.getOrderItems().getFirst()));
+        assertEquals(1, workloadRestaurant.getPreparationSchedule().getCookSchedule(1).size());
+    }
+
+    @Test
+    void testFailedPaymentDoesNotReserveCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        TimeSlot timeSlot = new TimeSlot(evaluationTime, evaluationTime.plusMinutes(30));
+        Restaurant fixedSlotRestaurant = restaurantWithPolicy(new FixedSlotCapacityPolicy(Map.of(timeSlot, 3)));
+        App app = appWithPaymentResult(false);
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder(fixedSlotRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(order, evaluationTime);
+
+        assertNull(order.getPreparationTime());
+        assertTrue(fixedSlotRestaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testFailedPaymentCalculatesCapacityWithoutReservingIt() {
+        App app = appWithPaymentResult(false);
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder(restaurant);
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        order.addDish(margherita, 1);
+
+        controller.processOrder(order, evaluationTime);
+
+        verify(restaurant).getPreparationTime(order, evaluationTime);
+        verify(restaurant, never()).reservePreparation(any(Order.class), any(LocalDateTime.class));
+        assertNull(order.getPreparationTime());
+    }
+
+    private Restaurant restaurantWithPolicy(CapacityPolicy capacityPolicy) {
+        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Biot", "Route des Colles", 930));
+        configuredRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
+        configuredRestaurant.setCapacityPolicy(capacityPolicy);
+        return configuredRestaurant;
+    }
+
+    private App appWithPaymentResult(boolean paymentResult) {
+        App app = mock(App.class);
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        PaymentService paymentService = mock(PaymentService.class);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        when(app.getPaymentService()).thenReturn(paymentService);
+        when(paymentService.requestPayment()).thenReturn(paymentResult);
+        return app;
     }
 }

@@ -99,10 +99,20 @@ public class Restaurant {
 
     public LocalDateTime getPreparationTime(Order order, LocalDateTime evaluationTime) {
         if (order == null) throw new IllegalArgumentException("Order cannot be null");
+        if (order.getRestaurant() != this) throw new IllegalArgumentException("Order does not belong to this restaurant");
         if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
         if (capacityPolicy == null) throw new IllegalStateException("No capacity policy configured");
 
         return capacityPolicy.getPreparationTime(order, this, evaluationTime);
+    }
+
+    public LocalDateTime reservePreparation(Order order, LocalDateTime evaluationTime) {
+        if (order == null) throw new IllegalArgumentException("Order cannot be null");
+        if (order.getRestaurant() != this) throw new IllegalArgumentException("Order does not belong to this restaurant");
+        if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
+        if (capacityPolicy == null) throw new IllegalStateException("No capacity policy configured");
+
+        return capacityPolicy.reservePreparation(order, this, evaluationTime);
     }
 
     public void addPreparation(int cookIndex, TimeSlot timeSlot, OrderItem orderItem) {

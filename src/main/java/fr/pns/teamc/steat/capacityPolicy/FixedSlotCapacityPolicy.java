@@ -32,6 +32,17 @@ public class FixedSlotCapacityPolicy implements CapacityPolicy {
 
     @Override
     public LocalDateTime getPreparationTime(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
+        return getAvailableSlot(order, restaurant, evaluationTime).endTime();
+    }
+
+    @Override
+    public LocalDateTime reservePreparation(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
+        TimeSlot timeSlot = getAvailableSlot(order, restaurant, evaluationTime);
+        restaurant.addOrderToFixedSlot(timeSlot, order);
+        return timeSlot.endTime();
+    }
+
+    private TimeSlot getAvailableSlot(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
         if (order == null) throw new IllegalArgumentException("Order cannot be null");
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
         if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
@@ -45,7 +56,7 @@ public class FixedSlotCapacityPolicy implements CapacityPolicy {
                 .filter(entry -> !entry.getKey().startTime().isBefore(evaluationTime))
                 .filter(entry -> restaurant.getOpeningSchedule().isOpenDuring(entry.getKey()))
                 .filter(entry -> restaurant.getPreparationSchedule().countDishesInFixedSlot(entry.getKey()) + numberOfDishes <= entry.getValue())
-                .map(entry -> entry.getKey().endTime())
+                .map(Map.Entry::getKey)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No fixed slot has enough capacity"));
     }

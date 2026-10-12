@@ -77,8 +77,10 @@ class WorkloadCapacityPolicyTest {
         Restaurant oneCookRestaurant = new Restaurant("SoloPizza", RestaurantType.RESTAURANT, mock(Location.class));
         oneCookRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
         oneCookRestaurant.setCapacityPolicy(new WorkloadCapacityPolicy());
+        Order oneCookOrder = new Order(oneCookRestaurant);
+        oneCookOrder.addDish(new Dish("Margherita", 12, "Description", 30), 2);
 
-        assertEquals(monday.atTime(13, 0), oneCookRestaurant.getPreparationTime(order, monday.atTime(12, 0)));
+        assertEquals(monday.atTime(13, 0), oneCookRestaurant.getPreparationTime(oneCookOrder, monday.atTime(12, 0)));
     }
 
     @Test
@@ -114,13 +116,13 @@ class WorkloadCapacityPolicyTest {
         LocalDateTime evaluationTime = monday.atTime(12, 0);
 
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(null, restaurant, evaluationTime));
-        assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(new Order(), restaurant, evaluationTime));
+        assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(new Order(restaurant), restaurant, evaluationTime));
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(orderWithDishes("Calzone", 15, 1), null, evaluationTime));
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(orderWithDishes("Calzone", 15, 1), restaurant, null));
     }
 
     private Order orderWithDishes(String name, int preparationTime, int amount) {
-        Order order = new Order();
+        Order order = new Order(restaurant);
         order.addDish(new Dish(name, 12, "Description", preparationTime), amount);
         return order;
     }

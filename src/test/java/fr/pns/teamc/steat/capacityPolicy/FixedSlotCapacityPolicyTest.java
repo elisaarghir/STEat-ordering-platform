@@ -152,7 +152,7 @@ class FixedSlotCapacityPolicyTest {
         FixedSlotCapacityPolicy policy = policyWithCapacities(3, 3);
 
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(null, restaurant, monday.atTime(12, 0)));
-        assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(new Order(), restaurant, monday.atTime(12, 0)));
+        assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(new Order(restaurant), restaurant, monday.atTime(12, 0)));
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(orderWithDishes(1), null, monday.atTime(12, 0)));
         assertThrows(IllegalArgumentException.class, () -> policy.getPreparationTime(orderWithDishes(1), restaurant, null));
     }
@@ -162,7 +162,7 @@ class FixedSlotCapacityPolicyTest {
     }
 
     private Order orderWithDishes(int amount) {
-        Order order = new Order();
+        Order order = new Order(restaurant);
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), amount);
         return order;
     }

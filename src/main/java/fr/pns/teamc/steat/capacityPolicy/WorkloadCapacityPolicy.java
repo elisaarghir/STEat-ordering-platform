@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,10 +18,24 @@ public class WorkloadCapacityPolicy implements CapacityPolicy {
 
     @Override
     public LocalDateTime getPreparationTime(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
+        validateRequest(order, restaurant, evaluationTime);
+        return findPreparationTime(order, restaurant, evaluationTime, false);
+    }
+
+    @Override
+    public LocalDateTime reservePreparation(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
+        validateRequest(order, restaurant, evaluationTime);
+        return findPreparationTime(order, restaurant, evaluationTime, true);
+    }
+
+    private void validateRequest(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
         if (order == null) throw new IllegalArgumentException("Order cannot be null");
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
         if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
         if (order.getOrderItems().isEmpty()) throw new IllegalArgumentException("Order cannot be empty");
+    }
+
+    private LocalDateTime findPreparationTime(Order order, Restaurant restaurant, LocalDateTime evaluationTime, boolean reserve) {
         if (!canFitInAnEmptyOpeningPeriod(order, restaurant.getOpeningSchedule()))
             throw new IllegalStateException("No opening period has enough workload capacity");
 
@@ -32,7 +47,7 @@ public class WorkloadCapacityPolicy implements CapacityPolicy {
 
                 if (!closingTime.isAfter(evaluationTime)) continue;
 
-                Optional<LocalDateTime> completionTime = calculateCompletionTime(order, restaurant.getPreparationSchedule(), openingHours.numberOfCooks(), latest(openingTime, evaluationTime), closingTime);
+                Optional<LocalDateTime> completionTime = calculateCompletionTime(order, restaurant.getPreparationSchedule(), openingHours.numberOfCooks(), latest(openingTime, evaluationTime), closingTime, reserve);
 
                 if (completionTime.isPresent()) return completionTime.get();
             }
@@ -67,26 +82,35 @@ public class WorkloadCapacityPolicy implements CapacityPolicy {
         return true;
     }
 
-    private Optional<LocalDateTime> calculateCompletionTime(Order order, PreparationSchedule preparationSchedule, int numberOfCooks, LocalDateTime earliestStartTime, LocalDateTime closingTime) {
+    private Optional<LocalDateTime> calculateCompletionTime(Order order, PreparationSchedule preparationSchedule, int numberOfCooks, LocalDateTime earliestStartTime, LocalDateTime closingTime, boolean reserve) {
         List<LocalDateTime> cookAvailability = new ArrayList<>();
+        List<Map<TimeSlot, OrderItem>> plannedPreparations = new ArrayList<>();
 
-        for (int cookIndex = 0; cookIndex < numberOfCooks; cookIndex++)
+        for (int cookIndex = 0; cookIndex < numberOfCooks; cookIndex++) {
             cookAvailability.add(getCookAvailability(preparationSchedule.getCookSchedule(cookIndex), earliestStartTime, closingTime));
+            plannedPreparations.add(new LinkedHashMap<>());
+        }
 
         LocalDateTime completionTime = earliestStartTime;
 
         for (OrderItem orderItem : order.getOrderItems()) {
             for (int unit = 0; unit < orderItem.amount(); unit++) {
                 int cookIndex = getFirstAvailableCook(cookAvailability);
-                LocalDateTime preparationEnd = cookAvailability.get(cookIndex)
-                        .plusMinutes(orderItem.dish().preparationTime());
+                LocalDateTime preparationStart = cookAvailability.get(cookIndex);
+                LocalDateTime preparationEnd = preparationStart.plusMinutes(orderItem.dish().preparationTime());
 
                 if (preparationEnd.isAfter(closingTime)) return Optional.empty();
 
+                plannedPreparations.get(cookIndex).put(new TimeSlot(preparationStart, preparationEnd), orderItem);
                 cookAvailability.set(cookIndex, preparationEnd);
                 if (preparationEnd.isAfter(completionTime)) completionTime = preparationEnd;
             }
         }
+
+        if (reserve)
+            for (int cookIndex = 0; cookIndex < plannedPreparations.size(); cookIndex++)
+                for (Map.Entry<TimeSlot, OrderItem> preparation : plannedPreparations.get(cookIndex).entrySet())
+                    preparationSchedule.addPreparation(cookIndex, preparation.getKey(), preparation.getValue());
 
         return Optional.of(completionTime);
     }

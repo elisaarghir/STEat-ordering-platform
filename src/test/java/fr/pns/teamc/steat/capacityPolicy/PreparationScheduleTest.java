@@ -2,6 +2,7 @@ package fr.pns.teamc.steat.capacityPolicy;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderItem;
@@ -29,14 +30,15 @@ class PreparationScheduleTest {
     void setUp() {
         schedule = new PreparationSchedule(2);
         OrderController orderController = new OrderController(mock(App.class));
+        Restaurant restaurant = mock(Restaurant.class);
 
-        firstOrder = orderController.createOrder();
+        firstOrder = orderController.createOrder(restaurant);
         firstOrder.addDish(new Dish("Pizza", 12, "", 20), 2);
         firstOrder.addDish(new Dish("Burger", 10, "", 30), 1);
         pizza = firstOrder.getOrderItems().get(0);
         burger = firstOrder.getOrderItems().get(1);
 
-        secondOrder = orderController.createOrder();
+        secondOrder = orderController.createOrder(restaurant);
         secondOrder.addDish(new Dish("Salad", 8, "", 10), 1);
         salad = secondOrder.getOrderItems().getFirst();
 
@@ -82,24 +84,21 @@ class PreparationScheduleTest {
         schedule.addPreparation(0, slot(0, 20), pizza);
         schedule.addPreparation(1, slot(0, 20), pizza);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addPreparation(0, slot(20, 40), pizza));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addPreparation(0, slot(20, 40), pizza));
     }
 
     @Test
     void testOrderItemNotContainedInItsOrderIsRejected() {
         OrderItem unattachedItem = new OrderItem(firstOrder, pizza.dish(), 1);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addPreparation(0, slot(0, 20), unattachedItem));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addPreparation(0, slot(0, 20), unattachedItem));
     }
 
     @Test
     void testOverlappingPreparationsForSameCookAreRejected() {
         schedule.addPreparation(0, slot(0, 20), pizza);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addPreparation(0, slot(10, 30), salad));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addPreparation(0, slot(10, 30), salad));
     }
 
     @Test
@@ -137,8 +136,7 @@ class PreparationScheduleTest {
     void testCookScheduleCannotBeModifiedFromOutside() {
         Map<TimeSlot, OrderItem> cookSchedule = schedule.getCookSchedule(0);
 
-        assertThrows(UnsupportedOperationException.class,
-                () -> cookSchedule.put(slot(0, 20), pizza));
+        assertThrows(UnsupportedOperationException.class, () -> cookSchedule.put(slot(0, 20), pizza));
     }
 
     @Test
@@ -188,29 +186,25 @@ class PreparationScheduleTest {
     void testOrderCannotBeAddedToFixedSlotTwice() {
         schedule.addOrderToFixedSlot(slot(0, 30), firstOrder);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addOrderToFixedSlot(slot(30, 60), firstOrder));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addOrderToFixedSlot(slot(30, 60), firstOrder));
     }
 
     @Test
     void testOrderCannotUseFixedAndWorkloadSchedulesAtSameTime() {
         schedule.addPreparation(0, slot(0, 20), pizza);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addOrderToFixedSlot(slot(0, 30), firstOrder));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addOrderToFixedSlot(slot(0, 30), firstOrder));
 
         schedule.addOrderToFixedSlot(slot(0, 30), secondOrder);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addPreparation(1, slot(0, 10), salad));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addPreparation(1, slot(0, 10), salad));
     }
 
     @Test
     void testEmptyOrderCannotBeAddedToFixedSlot() {
-        Order emptyOrder = new OrderController(mock(App.class)).createOrder();
+        Order emptyOrder = new OrderController(mock(App.class)).createOrder(firstOrder.getRestaurant());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> schedule.addOrderToFixedSlot(slot(0, 30), emptyOrder));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addOrderToFixedSlot(slot(0, 30), emptyOrder));
     }
 
     @Test
