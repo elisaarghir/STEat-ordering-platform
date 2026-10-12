@@ -3,7 +3,11 @@ package fr.pns.teamc.steat.stepDefs.backend;
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantInfos;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserFactory;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -17,10 +21,14 @@ public class SeeAllDishesStepdefs {
 
     CatalogService catalog;
     List<Restaurant> consultedRestaurants;
+    UserManager userManager;
+    UserFactory userFactory;
 
     @Given("a catalog")
     public CatalogService aCatalog() {
         this.catalog = new CatalogService();
+        this.userManager = new UserManager();
+        this.userFactory = userManager.factory();
         return catalog;
     }
 
@@ -30,7 +38,9 @@ public class SeeAllDishesStepdefs {
         if (!exists) {
             catalog.addRestaurant(new Restaurant(restaurantName, new Location("Biot", "Route des Colles", 930)));
         }
-        catalog.addDish(restaurantName, new Dish(dishName, price, dishName + " description"));
+        Restaurant restaurant = catalog.getRestaurant(restaurantName);
+        UserProfile staff = userFactory.createStaff("staff_" + restaurantName, new Location("Biot", "Route des Colles", 930), RestaurantInfos.from(restaurant));
+        catalog.addDish(staff, new Dish(dishName, price, dishName + " description"));
     }
 
     @When("the user consults all the dishes")
