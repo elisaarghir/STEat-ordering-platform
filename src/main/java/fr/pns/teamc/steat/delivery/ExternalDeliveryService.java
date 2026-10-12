@@ -6,8 +6,12 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ExternalDeliveryService implements DeliveryService {
+
+    private static final Logger LOGGER = Logger.getLogger(ExternalDeliveryService.class.getName());
 
     static final List<LocalTime> TIME_SLOTS = List.of(
             LocalTime.of(12, 0),
@@ -74,7 +78,7 @@ public class ExternalDeliveryService implements DeliveryService {
                     listener.onDeliveryUpdate(event);
                 }
             } catch (RuntimeException e) {
-                System.out.println("A listener failed: " + e.getMessage());
+                LOGGER.log(Level.WARNING, "A listener failed: {0}", e.getMessage());
             }
         }
     }
