@@ -27,6 +27,7 @@ public class ExternalDeliveryService implements DeliveryService {
 
     private final Random random;
     private final List<DeliveryEventListener> subscribers = new ArrayList<>();
+    private int nextDeliveryNumber = 1;
 
     public ExternalDeliveryService(Random random) {
         this.random = random;
@@ -39,7 +40,9 @@ public class ExternalDeliveryService implements DeliveryService {
     public DeliveryInfos askForDelivery() {
         LocalTime time = TIME_SLOTS.get(random.nextInt(TIME_SLOTS.size()));
         Location location = CAMPUS_LOCATIONS.get(random.nextInt(CAMPUS_LOCATIONS.size()));
-        return new DeliveryInfos(time, location);
+        String deliveryId = "D" + nextDeliveryNumber;
+        nextDeliveryNumber++;
+        return new DeliveryInfos(time, location, deliveryId);
     }
 
     public void addListener(DeliveryEventListener listener) {
@@ -47,6 +50,8 @@ public class ExternalDeliveryService implements DeliveryService {
     }
 
     public DeliveryEvent completeDelivery(DeliveryInfos infos) {
+        notifyListeners(new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS));
+
         DeliveryStatus status = DeliveryStatus.SUCCESS;
         if (random.nextDouble() < FAILURE_PROBABILITY) {
             status = DeliveryStatus.FAILED;
@@ -63,10 +68,10 @@ public class ExternalDeliveryService implements DeliveryService {
     private void notifyListeners(DeliveryEvent event) {
         for (DeliveryEventListener listener : subscribers) {
             try {
-                if (event.status() == DeliveryStatus.SUCCESS) {
-                    listener.onDeliveryUpdate(event);
-                } else {
+                if (event.status() == DeliveryStatus.FAILED) {
                     listener.onDeliveryFailure(event);
+                } else {
+                    listener.onDeliveryUpdate(event);
                 }
             } catch (RuntimeException e) {
                 System.out.println("A listener failed: " + e.getMessage());
