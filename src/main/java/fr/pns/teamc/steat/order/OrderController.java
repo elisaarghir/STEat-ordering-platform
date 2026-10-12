@@ -23,9 +23,10 @@ public class OrderController {
         orderSaver = new OrderSaver();
     }
 
-    public Order createOrder(){
-        return new Order();
-    }
+    public Order createOrder(UserProfile userProfile,Restaurant restaurant ){
+        int previousOrderSameRestaurant = (int) orderSaver.getOrders(userProfile).filter(orderInfos -> orderInfos.restaurant().equals(restaurant)).count();
+        return new Order(previousOrderSameRestaurant,restaurant);
+    };
 
     public OrderSaver getOrderSaver(){
         return orderSaver;
@@ -34,13 +35,21 @@ public class OrderController {
 
     public static class Order{
         private List<OrderItem> items;
+        private Restaurant restaurant;
+        private int previousOrderSameRestaurant;
 
-        private Order(){
+        private Order(int previousOrderSameRestaurant,Restaurant restaurant){
             items = new ArrayList<>();
+            this.restaurant = restaurant;
+            this.previousOrderSameRestaurant = previousOrderSameRestaurant;
         }
 
-        public void addDish(Dish dish, int amount, Restaurant restaurant){
-            items.add(new OrderItem(dish,amount, restaurant));
+        public void addDish(Dish dish, int amount){
+            items.add(new OrderItem(dish,amount, restaurant,previousOrderSameRestaurant));
+        }
+
+        public Restaurant getRestaurant() {
+            return restaurant;
         }
 
         public List<OrderItem> getOrderItems() {
