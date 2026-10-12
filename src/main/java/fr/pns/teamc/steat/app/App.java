@@ -23,6 +23,7 @@ public class App {
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
+        deliveryService.addListener(orderController.getOrderSaver());
     }
 
     public OrderController getOrderController(){

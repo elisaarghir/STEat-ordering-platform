@@ -2,7 +2,9 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController.Order;
@@ -180,6 +182,77 @@ class OrderControllerTest {
         verify(deliveryService, times(1)).askForDelivery();
     }
 
+    private Random deliveryRandom(double statusDraw) {
+        Random random = mock(Random.class);
+        when(random.nextInt(anyInt())).thenReturn(0);
+        when(random.nextDouble()).thenReturn(statusDraw);
+        return random;
+    }
+
+    private OrderInfos processOrderWithDelivery(ExternalDeliveryService deliveryService) {
+        App app = mock(App.class);
+        PaymentService paymentService = mock(PaymentService.class);
+        when(paymentService.requestPayment()).thenReturn(true);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        when(app.getPaymentService()).thenReturn(paymentService);
+
+        OrderController controller = new OrderController(app);
+        deliveryService.addListener(controller.getOrderSaver());
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+
+        controller.processOrder(userProfile, order);
+
+        List<OrderInfos> savedOrders = controller.getOrderSaver().getOrders(userProfile).toList();
+        assertEquals(1, savedOrders.size());
+        return savedOrders.get(0);
+    }
+
+    @Test
+    void testProcessOrderSuccessfulDeliveryUpdatesSavedOrder() {
+        OrderInfos saved = processOrderWithDelivery(new ExternalDeliveryService(deliveryRandom(0.5)));
+
+        assertEquals(DeliveryStatus.SUCCESS, saved.deliveryStatus());
+    }
+
+    @Test
+    void testProcessOrderFailedDeliveryUpdatesSavedOrder() {
+        OrderInfos saved = processOrderWithDelivery(new ExternalDeliveryService(deliveryRandom(0.1)));
+
+        assertEquals(DeliveryStatus.FAILED, saved.deliveryStatus());
+    }
+
+    @Test
+    void testProcessOrderNotifiesDeliveryListeners() {
+        ExternalDeliveryService deliveryService = new ExternalDeliveryService(deliveryRandom(0.5));
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        deliveryService.addListener(listener);
+
+        processOrderWithDelivery(deliveryService);
+
+        verify(listener, times(2)).onDeliveryUpdate(any());
+        verify(listener, never()).onDeliveryFailure(any());
+    }
+
+    @Test
+    void testRefusedPaymentDoesNotStartDelivery() {
+        App app = mock(App.class);
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        PaymentService paymentService = mock(PaymentService.class);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        when(app.getPaymentService()).thenReturn(paymentService);
+        when(paymentService.requestPayment()).thenReturn(false);
+
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 2);
+
+        controller.processOrder(userProfile, order);
+
+        verify(deliveryService, never()).completeDelivery(any());
+        assertEquals(0, controller.getOrderSaver().getOrders(userProfile).count());
+    }
+
     // US4 – the external delivery service picks the time slot and the location with its Random
     @Test
     void testProcessOrderUsesRandomTimeSlotAndLocation() {
@@ -201,8 +274,9 @@ class OrderControllerTest {
         verify(random).nextInt(4);
         verify(random).nextInt(3);
         verify(deliveryService).askForDelivery();
-        assertEquals(new DeliveryInfos(LocalTime.of(12, 30), new Location("Biot", "Route des Colles", 930)),
-                deliveryService.askForDelivery());
+        DeliveryInfos infos = deliveryService.askForDelivery();
+        assertEquals(LocalTime.of(12, 30), infos.time());
+        assertEquals(new Location("Biot", "Route des Colles", 930), infos.location());
     }
 
     // US4 – an empty order is not sent to the external delivery service
