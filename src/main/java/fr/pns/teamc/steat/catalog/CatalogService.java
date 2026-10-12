@@ -1,5 +1,7 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.user.UserProfile;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -7,9 +9,11 @@ import java.util.stream.Stream;
 public class CatalogService {
 
     private final List<Restaurant> restaurants = new ArrayList<>();
+    private Catalog catalog;
 
     public void addRestaurant(Restaurant restaurant) {
         restaurants.add(restaurant);
+        updateCatalog();
     }
 
     public Restaurant getRestaurant(String name) {
@@ -19,11 +23,51 @@ public class CatalogService {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown restaurant: " + name));
     }
 
-    public void addDish(String restaurantName, Dish dish) {
-        getRestaurant(restaurantName).addDish(dish);
+    public Catalog getCatalog(){
+        return this.catalog;
+    }
+
+    public void addDish(UserProfile staff, Dish dish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        restaurant.addDish(dish);
+        updateCatalog();
+    }
+
+    public void updateDish(UserProfile staff, String dishName, Dish updatedDish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can update dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        if (restaurant.getDish(dishName) == null) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
+        restaurant.removeDish(dishName);
+        restaurant.addDish(updatedDish);
+        updateCatalog();
+    }
+
+    public void removeDish(UserProfile staff, String dishName) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can remove dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        if (!restaurant.removeDish(dishName)) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
+        updateCatalog();
     }
 
     public Stream<Restaurant> getRestaurants() {
         return restaurants.stream();
+    }
+
+    private void updateCatalog(){
+        this.catalog = new Catalog(restaurants.stream().map(RestaurantInfos::from));
     }
 }

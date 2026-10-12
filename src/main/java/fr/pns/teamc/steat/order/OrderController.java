@@ -72,5 +72,6 @@ public class OrderController {
         }
         System.out.println("The order is completed.");
         getOrderSaver().saveOrder(order, infos, userProfile);
+        deliveryService.completeDelivery(infos);
     }
 }

@@ -1,7 +1,9 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.catalog.Catalog;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantInfos;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
@@ -35,11 +37,27 @@ public class Session {
         return APP_INSTANCE.getUserManager().factory().createUser(name, location);
     }
 
+    public UserProfile registerStaff(String name, Location location, RestaurantInfos restaurantInfos) {
+        return APP_INSTANCE.getUserManager().factory().createStaff(name, location, restaurantInfos);
+    }
+
     public Stream<OrderInfos> getPreviousOrders(UserProfile userProfile){
         return APP_INSTANCE.getOrderController().getOrderSaver().getOrders(userProfile);
     }
 
-    public Stream<Restaurant> getCatalog() {
-        return APP_INSTANCE.getCatalogService().getRestaurants();
+    public Catalog getCatalog() {
+        return APP_INSTANCE.getCatalogService().getCatalog();
+    }
+
+    public void addDish(UserProfile staff, Dish dish) {
+        APP_INSTANCE.getCatalogService().addDish(staff, dish);
+    }
+
+    public void updateDish(UserProfile staff, String dishName, Dish updatedDish) {
+        APP_INSTANCE.getCatalogService().updateDish(staff, dishName, updatedDish);
+    }
+
+    public void removeDish(UserProfile staff, String dishName) {
+        APP_INSTANCE.getCatalogService().removeDish(staff, dishName);
     }
 }

@@ -48,4 +48,9 @@ public class Restaurant {
     public void addDish(Dish dish) {
         dishes.add(dish);
     }
+
+    public boolean removeDish(String dishName) {
+        return dishes.removeIf(d -> d.name().equalsIgnoreCase(dishName));
+    }
+
 }
