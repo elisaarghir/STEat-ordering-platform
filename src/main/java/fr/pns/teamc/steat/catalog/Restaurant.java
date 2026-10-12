@@ -97,11 +97,12 @@ public class Restaurant {
         this.capacityPolicy = capacityPolicy;
     }
 
-    public LocalDateTime getPreparationTime(Order order) {
+    public LocalDateTime getPreparationTime(Order order, LocalDateTime evaluationTime) {
         if (order == null) throw new IllegalArgumentException("Order cannot be null");
+        if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
         if (capacityPolicy == null) throw new IllegalStateException("No capacity policy configured");
 
-        return capacityPolicy.getPreparationTime(order, this);
+        return capacityPolicy.getPreparationTime(order, this, evaluationTime);
     }
 
     public void addPreparation(int cookIndex, TimeSlot timeSlot, OrderItem orderItem) {

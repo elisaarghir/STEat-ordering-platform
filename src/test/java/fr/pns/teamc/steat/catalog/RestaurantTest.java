@@ -140,14 +140,12 @@ class RestaurantTest {
     @Test
     void testRestaurantStoresPreparationInCookSchedule() {
         OrderController orderController = new OrderController(mock(App.class));
-        restaurant.setOpeningHours(DayOfWeek.MONDAY,
-                List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
 
         Order order = orderController.createOrder();
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 1);
         OrderItem orderItem = order.getOrderItems().getFirst();
-        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0),
-                LocalDateTime.of(2026, 10, 12, 12, 20));
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 20));
 
         restaurant.addPreparation(0, timeSlot, orderItem);
 
@@ -170,8 +168,7 @@ class RestaurantTest {
     void testRestaurantStoresOrderInFixedSlotWithoutAssigningCook() {
         Order order = new OrderController(mock(App.class)).createOrder();
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 2);
-        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0),
-                LocalDateTime.of(2026, 10, 12, 12, 30));
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 30));
 
         restaurant.addOrderToFixedSlot(timeSlot, order);
 
@@ -183,13 +180,14 @@ class RestaurantTest {
     void testRestaurantUsesConfiguredCapacityPolicy() {
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
         Order order = new OrderController(mock(App.class)).createOrder();
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
-        when(capacityPolicy.getPreparationTime(order, restaurant)).thenReturn(preparationTime);
+        when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
         restaurant.setCapacityPolicy(capacityPolicy);
 
         assertSame(capacityPolicy, restaurant.getCapacityPolicy());
-        assertEquals(preparationTime, restaurant.getPreparationTime(order));
-        verify(capacityPolicy).getPreparationTime(order, restaurant);
+        assertEquals(preparationTime, restaurant.getPreparationTime(order, evaluationTime));
+        verify(capacityPolicy).getPreparationTime(order, restaurant, evaluationTime);
     }
 
     @Test
@@ -197,26 +195,28 @@ class RestaurantTest {
         CapacityPolicy firstPolicy = mock(CapacityPolicy.class);
         CapacityPolicy secondPolicy = mock(CapacityPolicy.class);
         Order order = new OrderController(mock(App.class)).createOrder();
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 13, 0);
-        when(secondPolicy.getPreparationTime(order, restaurant)).thenReturn(preparationTime);
+        when(secondPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
         restaurant.setCapacityPolicy(firstPolicy);
         restaurant.setCapacityPolicy(secondPolicy);
 
         assertSame(secondPolicy, restaurant.getCapacityPolicy());
-        assertEquals(preparationTime, restaurant.getPreparationTime(order));
+        assertEquals(preparationTime, restaurant.getPreparationTime(order, evaluationTime));
         verifyNoInteractions(firstPolicy);
-        verify(secondPolicy).getPreparationTime(order, restaurant);
+        verify(secondPolicy).getPreparationTime(order, restaurant, evaluationTime);
     }
 
     @Test
     void testCalculatingPreparationTimeDoesNotModifyPreparationSchedule() {
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
         Order order = new OrderController(mock(App.class)).createOrder();
-        when(capacityPolicy.getPreparationTime(order, restaurant))
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
+        when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime))
                 .thenReturn(LocalDateTime.of(2026, 10, 12, 12, 30));
         restaurant.setCapacityPolicy(capacityPolicy);
 
-        restaurant.getPreparationTime(order);
+        restaurant.getPreparationTime(order, evaluationTime);
 
         assertTrue(restaurant.getPreparationSchedule().isEmpty());
     }
@@ -230,13 +230,20 @@ class RestaurantTest {
     void testPreparationTimeRequiresConfiguredCapacityPolicy() {
         Order order = new OrderController(mock(App.class)).createOrder();
 
-        assertThrows(IllegalStateException.class, () -> restaurant.getPreparationTime(order));
+        assertThrows(IllegalStateException.class, () -> restaurant.getPreparationTime(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
     }
 
     @Test
     void testNullOrderPreparationTimeIsRejected() {
         restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
 
-        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(null));
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(null, LocalDateTime.of(2026, 10, 12, 12, 0)));
+    }
+
+    @Test
+    void testNullEvaluationTimeIsRejected() {
+        restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
+
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(new Order(), null));
     }
 }

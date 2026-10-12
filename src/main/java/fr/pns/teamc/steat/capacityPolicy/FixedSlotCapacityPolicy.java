@@ -23,9 +23,7 @@ public class FixedSlotCapacityPolicy implements CapacityPolicy {
 
         this.capacitiesBySlot = capacitiesBySlot.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(TimeSlot::startTime)))
-                .collect(LinkedHashMap::new,
-                        (slots, entry) -> slots.put(entry.getKey(), entry.getValue()),
-                        LinkedHashMap::putAll);
+                .collect(LinkedHashMap::new, (slots, entry) -> slots.put(entry.getKey(), entry.getValue()), LinkedHashMap::putAll);
     }
 
     public Map<TimeSlot, Integer> getCapacitiesBySlot() {
@@ -33,9 +31,10 @@ public class FixedSlotCapacityPolicy implements CapacityPolicy {
     }
 
     @Override
-    public LocalDateTime getPreparationTime(Order order, Restaurant restaurant) {
+    public LocalDateTime getPreparationTime(Order order, Restaurant restaurant, LocalDateTime evaluationTime) {
         if (order == null) throw new IllegalArgumentException("Order cannot be null");
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
+        if (evaluationTime == null) throw new IllegalArgumentException("Evaluation time cannot be null");
         if (order.getOrderItems().isEmpty()) throw new IllegalArgumentException("Order cannot be empty");
 
         int numberOfDishes = order.getOrderItems().stream()
@@ -43,9 +42,9 @@ public class FixedSlotCapacityPolicy implements CapacityPolicy {
                 .sum();
 
         return capacitiesBySlot.entrySet().stream()
+                .filter(entry -> !entry.getKey().startTime().isBefore(evaluationTime))
                 .filter(entry -> restaurant.getOpeningSchedule().isOpenDuring(entry.getKey()))
-                .filter(entry -> restaurant.getPreparationSchedule().countDishesInFixedSlot(entry.getKey())
-                        + numberOfDishes <= entry.getValue())
+                .filter(entry -> restaurant.getPreparationSchedule().countDishesInFixedSlot(entry.getKey()) + numberOfDishes <= entry.getValue())
                 .map(entry -> entry.getKey().endTime())
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No fixed slot has enough capacity"));

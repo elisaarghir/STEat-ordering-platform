@@ -6,6 +6,5 @@ import fr.pns.teamc.steat.order.Order;
 import java.time.LocalDateTime;
 
 public interface CapacityPolicy {
-
-    LocalDateTime getPreparationTime(Order order, Restaurant restaurant);
+    LocalDateTime getPreparationTime(Order order, Restaurant restaurant, LocalDateTime evaluationTime);
 }
