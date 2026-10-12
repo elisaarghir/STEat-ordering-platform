@@ -29,8 +29,8 @@ public class App {
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
+        deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
     }
 
     public OrderController getOrderController(){

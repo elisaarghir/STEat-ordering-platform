@@ -14,12 +14,9 @@ import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Modifier;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Random;
@@ -197,7 +194,7 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(paymentService);
 
         OrderController controller = new OrderController(app);
-        deliveryService.addListener(controller.getOrderSaver());
+        deliveryService.addDeliveryListener(controller.getOrderSaver());
         Order order = controller.createOrder();
         order.addDish(margherita, 2);
 
@@ -226,7 +223,7 @@ class OrderControllerTest {
     void testProcessOrderNotifiesDeliveryListeners() {
         ExternalDeliveryService deliveryService = new ExternalDeliveryService(deliveryRandom(0.5));
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        deliveryService.addListener(listener);
+        deliveryService.addDeliveryListener(listener);
 
         processOrderWithDelivery(deliveryService);
 
