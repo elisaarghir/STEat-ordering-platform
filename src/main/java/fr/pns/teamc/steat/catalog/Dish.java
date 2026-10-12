@@ -1,7 +1,9 @@
 package fr.pns.teamc.steat.catalog;
 
-import java.util.Objects;
+public record Dish(String name, int cost, String description, DishCategory category) {
 
-public record Dish(String name, int cost, String description) {
-
+    public Dish(String name, int cost, String description) {
+        this(name, cost, description, DishCategory.OTHER);
+    }
 }
+
