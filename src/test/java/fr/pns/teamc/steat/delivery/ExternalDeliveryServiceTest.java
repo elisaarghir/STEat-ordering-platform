@@ -3,6 +3,7 @@ package fr.pns.teamc.steat.delivery;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import java.time.LocalTime;
 import java.util.Random;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.*;
 class ExternalDeliveryServiceTest {
 
     private DeliveryService deliveryService;
-    private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28));
+    private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "D1");
 
     @BeforeEach
     void setUp() {
@@ -86,7 +87,42 @@ class ExternalDeliveryServiceTest {
 
         assertEquals(DeliveryStatus.FAILED, event.status());
         verify(listener).onDeliveryFailure(event);
-        verify(listener, never()).onDeliveryUpdate(any());
+        verify(listener, never()).onDeliveryUpdate(event);
+    }
+
+    @Test
+    void testCompleteDeliverySendsInProgressBeforeFinalState() {
+        ExternalDeliveryService service = serviceWith(0.5, 5);
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        service.addListener(listener);
+
+        DeliveryEvent finalEvent = service.completeDelivery(infos);
+
+        InOrder inOrder = inOrder(listener);
+        inOrder.verify(listener).onDeliveryUpdate(new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS));
+        inOrder.verify(listener).onDeliveryUpdate(finalEvent);
+    }
+
+    @Test
+    void testFailedDeliveryIsInProgressFirst() {
+        ExternalDeliveryService service = serviceWith(0.1, 5);
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        service.addListener(listener);
+
+        DeliveryEvent finalEvent = service.completeDelivery(infos);
+
+        InOrder inOrder = inOrder(listener);
+        inOrder.verify(listener).onDeliveryUpdate(new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS));
+        inOrder.verify(listener).onDeliveryFailure(finalEvent);
+    }
+
+    @Test
+    void testAskForDeliveryGivesUniqueDeliveryIds() {
+        DeliveryInfos first = deliveryService.askForDelivery();
+        DeliveryInfos second = deliveryService.askForDelivery();
+
+        assertEquals("D1", first.deliveryId());
+        assertEquals("D2", second.deliveryId());
     }
 
     @Test
