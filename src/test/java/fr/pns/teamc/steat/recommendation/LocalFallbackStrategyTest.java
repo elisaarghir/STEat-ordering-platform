@@ -71,7 +71,7 @@ class LocalFallbackStrategyTest {
     }
 
     private void saveOrder(UserProfile user, Dish... dishes) {
-        DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), user.location());
+        DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), user.location(), "D-past");
         orderController.getOrderSaver().saveOrder(orderOf(dishes), infos, user);
     }
 

@@ -46,4 +46,3 @@ class RecommendationStrategyTest {
         assertTrue(strategy.suggest(order).isEmpty());
     }
 }
-

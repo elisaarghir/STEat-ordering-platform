@@ -28,7 +28,7 @@ class DishTest {
     // R3 – each dish must have a name
     @Disabled("Bug #39: Dish accepts a blank name")
     @Test
-    void ctestDishWithBlankNameIsRejected() {
+    void testDishWithBlankNameIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Dish("   ", 12, "Tomato, mozzarella, basil"));
     }
 
@@ -69,4 +69,3 @@ class DishTest {
         assertEquals(DishCategory.OTHER, dish.category());
     }
 }
-

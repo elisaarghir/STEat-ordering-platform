@@ -7,7 +7,6 @@ import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
-import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;

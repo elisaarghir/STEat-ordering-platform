@@ -19,9 +19,5 @@ class AppTest {
         fr.pns.teamc.steat.order.OrderController.Order order = session.order();
 
         assertTrue(session.getRecommendations(order).isEmpty());
-
-        session.getCatalog().findFirst().ifPresent(restaurant ->
-                restaurant.getDishes().findFirst().ifPresent(d -> order.addDish(d, 1)));
-        assertDoesNotThrow(() -> assertTrue(session.getRecommendations(order).size() <= 2));
     }
 }

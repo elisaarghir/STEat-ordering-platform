@@ -35,7 +35,7 @@ public class App {
     private final RecommendationStrategy recommendationStrategy;
 
     private App(){
-        orderController = new OrderController(this);
+        orderController = new OrderController(AppHolder.INSTANCE);
         catalogService = new CatalogService();
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
