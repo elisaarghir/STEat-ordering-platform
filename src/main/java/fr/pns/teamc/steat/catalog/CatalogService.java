@@ -1,5 +1,7 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.user.UserProfile;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -25,8 +27,39 @@ public class CatalogService {
         return this.catalog;
     }
 
-    public void addDish(String restaurantName, Dish dish) {
-        getRestaurant(restaurantName).addDish(dish);
+    public void addDish(UserProfile staff, Dish dish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        restaurant.addDish(dish);
+        updateCatalog();
+    }
+
+    public void updateDish(UserProfile staff, String dishName, Dish updatedDish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can update dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        if (restaurant.getDish(dishName) == null) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
+        restaurant.removeDish(dishName);
+        restaurant.addDish(updatedDish);
+        updateCatalog();
+    }
+
+    public void removeDish(UserProfile staff, String dishName) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can remove dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.name());
+        if (!restaurant.removeDish(dishName)) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
         updateCatalog();
     }
 

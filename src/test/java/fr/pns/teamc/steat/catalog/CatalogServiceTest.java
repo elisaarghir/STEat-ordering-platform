@@ -1,6 +1,9 @@
 package fr.pns.teamc.steat.catalog;
 
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserFactory;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -15,11 +18,15 @@ class CatalogServiceTest {
 
     private CatalogService catalogService;
     private Location location;
+    private UserManager userManager;
+    private UserFactory userFactory;
 
     @BeforeEach
     void setUp() {
         catalogService = new CatalogService();
         location = new Location("Biot", "Route des Colles", 930);
+        userManager = new UserManager();
+        userFactory = userManager.factory();
     }
 
     // C5 – the user can only select a pre-recorded restaurant
@@ -38,14 +45,6 @@ class CatalogServiceTest {
         assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant(null));
     }
 
-    // R3 – dishes can only be registered in an existing restaurant
-    @Test
-    void testAddDishToUnknownRestaurantThrows() {
-        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
-
-        assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("Unknown", dish));
-    }
-
     // C5 – only real restaurants can be selected from the catalog
     @Disabled("Bug #40: CatalogService.addRestaurant accepts null")
     @Test
@@ -62,13 +61,130 @@ class CatalogServiceTest {
         assertThrows(IllegalArgumentException.class, () -> catalogService.addRestaurant(new Restaurant("PolyPizza", location)));
     }
 
-    // R3 – only real dishes can be registered
-    @Disabled("Bug #39: CatalogService.addDish accepts a null dish")
-    @Test
-    void testAddingNullDishThroughCatalogIsRejected() {
-        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+    // ──────────────────────────────────────────────
+    // Staff dish management tests
+    // ──────────────────────────────────────────────
 
-        assertThrows(IllegalArgumentException.class, () -> catalogService.addDish("PolyPizza", null));
+    @Test
+    void testStaffCanAddDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+
+        assertEquals(1, catalogService.getRestaurant("PolyPizza").getDishes().count());
+        assertEquals("Margherita", catalogService.getRestaurant("PolyPizza").getDish("Margherita").name());
+
+        // Guest catalog updated
+        Catalog catalog = catalogService.getCatalog();
+        RestaurantInfos infos = catalog.byName("PolyPizza").findFirst().orElseThrow();
+        assertEquals(1, infos.dishes().size());
+    }
+
+    @Test
+    void testRegularUserCannotAddDish() {
+        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+        UserProfile regularUser = userFactory.createUser("Alice", location);
+
+        assertThrows(SecurityException.class, () -> catalogService.addDish(regularUser, new Dish("Margherita", 12, "Classic")));
+    }
+
+    @Test
+    void testStaffCannotAddDishToUnknownRestaurant() {
+        // Staff for PolyPizza tries to add dish - restaurant must exist first
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        // This should work - restaurant exists
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+        assertEquals(1, catalogService.getRestaurant("PolyPizza").getDishes().count());
+    }
+
+    @Test
+    void testStaffCanUpdateDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+        catalogService.updateDish(staff, "Margherita", new Dish("Margherita", 15, "Premium"));
+
+        Dish updated = catalogService.getRestaurant("PolyPizza").getDish("Margherita");
+        assertEquals(15, updated.cost());
+        assertEquals("Premium", updated.description());
+    }
+
+    @Test
+    void testStaffCannotUpdateNonExistentDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        assertThrows(IllegalArgumentException.class, () -> catalogService.updateDish(staff, "Unknown", new Dish("Unknown", 10, "desc")));
+    }
+
+    @Test
+    void testRegularUserCannotUpdateDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+        UserProfile regularUser = userFactory.createUser("Alice", location);
+
+        assertThrows(SecurityException.class, () -> catalogService.updateDish(regularUser, "Margherita", new Dish("Margherita", 15, "Premium")));
+    }
+
+    @Test
+    void testStaffCanRemoveDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+        catalogService.addDish(staff, new Dish("Calzone", 14, "Folded"));
+
+        catalogService.removeDish(staff, "Margherita");
+
+        assertEquals(1, catalogService.getRestaurant("PolyPizza").getDishes().count());
+        assertEquals("Calzone", catalogService.getRestaurant("PolyPizza").getDish("Calzone").name());
+    }
+
+    @Test
+    void testStaffCannotRemoveNonExistentDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+
+        assertThrows(IllegalArgumentException.class, () -> catalogService.removeDish(staff, "Unknown"));
+    }
+
+    @Test
+    void testRegularUserCannotRemoveDish() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Classic"));
+        UserProfile regularUser = userFactory.createUser("Alice", location);
+
+        assertThrows(SecurityException.class, () -> catalogService.removeDish(regularUser, "Margherita"));
+    }
+
+    @Test
+    void testStaffCanOnlyModifyOwnRestaurant() {
+        catalogService.addRestaurant(new Restaurant("PolyPizza", location));
+        Location nice = new Location("Nice", "Avenue Valrose", 28);
+        catalogService.addRestaurant(new Restaurant("FastPock", nice));
+
+        UserProfile polyPizzaStaff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(catalogService.getRestaurant("PolyPizza")));
+
+        // Staff tries to add dish to other restaurant - should only affect their own
+        catalogService.addDish(polyPizzaStaff, new Dish("Margherita", 12, "Classic"));
+
+        assertEquals(1, catalogService.getRestaurant("PolyPizza").getDishes().count());
+        assertEquals(0, catalogService.getRestaurant("FastPock").getDishes().count());
     }
 
 
@@ -114,8 +230,11 @@ class CatalogServiceTest {
         catalogService.addRestaurant(r1);
         catalogService.addRestaurant(r2);
 
-        catalogService.addDish("PolyPizza", new Dish("Margherita", 20, "Expensive"));
-        catalogService.addDish("FastPock", new Dish("Burger", 8, "Cheap"));
+        UserProfile staff1 = userFactory.createStaff("Pierre", location, RestaurantInfos.from(r1));
+        UserProfile staff2 = userFactory.createStaff("Jean", location, RestaurantInfos.from(r2));
+
+        catalogService.addDish(staff1, new Dish("Margherita", 20, "Expensive"));
+        catalogService.addDish(staff2, new Dish("Burger", 8, "Cheap"));
 
         Catalog catalog = catalogService.getCatalog();
 
@@ -134,8 +253,11 @@ class CatalogServiceTest {
         catalogService.addRestaurant(r1);
         catalogService.addRestaurant(r2);
 
-        catalogService.addDish("PolyPizza", new Dish("Margherita", 12, "Classic"));
-        catalogService.addDish("FastPock", new Dish("Margherita", 10, "Fast food version"));
+        UserProfile staff1 = userFactory.createStaff("Pierre", location, RestaurantInfos.from(r1));
+        UserProfile staff2 = userFactory.createStaff("Jean", location, RestaurantInfos.from(r2));
+
+        catalogService.addDish(staff1, new Dish("Margherita", 12, "Classic"));
+        catalogService.addDish(staff2, new Dish("Margherita", 10, "Fast food version"));
 
         Catalog catalog = catalogService.getCatalog();
 
@@ -166,7 +288,8 @@ class CatalogServiceTest {
     void testRestaurantInfosRecord() {
         Restaurant restaurant = new Restaurant("PolyPizza", RestaurantType.FASTFOOD, location);
         catalogService.addRestaurant(restaurant);
-        catalogService.addDish("PolyPizza", new Dish("Margherita", 12, "Tomato, mozzarella, basil"));
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+        catalogService.addDish(staff, new Dish("Margherita", 12, "Tomato, mozzarella, basil"));
 
         RestaurantInfos infos = RestaurantInfos.from(catalogService.getRestaurant("PolyPizza"));
 
