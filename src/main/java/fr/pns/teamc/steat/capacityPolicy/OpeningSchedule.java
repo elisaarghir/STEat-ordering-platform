@@ -45,6 +45,18 @@ public class OpeningSchedule {
                 .anyMatch(hours -> hours.isOpenAt(dateTime));
     }
 
+    public boolean isOpenDuring(TimeSlot timeSlot) {
+        if (timeSlot == null) throw new IllegalArgumentException("Time slot cannot be null");
+        if (!timeSlot.startTime().toLocalDate().equals(timeSlot.endTime().toLocalDate())) return false;
+
+        LocalTime startTime = timeSlot.startTime().toLocalTime();
+        LocalTime endTime = timeSlot.endTime().toLocalTime();
+
+        return getOpeningHours(timeSlot.startTime().getDayOfWeek()).stream()
+                .anyMatch(hours -> !startTime.isBefore(hours.openingTime())
+                        && !endTime.isAfter(hours.closingTime()));
+    }
+
     public LocalDateTime getNextOpeningDateTime(LocalDateTime dateTime) {
         if (dateTime == null) throw new IllegalArgumentException("Date and time cannot be null");
         if (isOpenAt(dateTime)) return dateTime;

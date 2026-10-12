@@ -25,16 +25,12 @@ public class Restaurant {
     private final PreparationSchedule preparationSchedule;
     private CapacityPolicy capacityPolicy;
 
-    public Restaurant(String name, RestaurantType restaurantType, Location location, int numberOfCooks) {
+    public Restaurant(String name, RestaurantType restaurantType, Location location) {
         this.name = name;
         this.restaurantType = restaurantType;
         this.location = location;
         this.openingSchedule = new OpeningSchedule();
-        this.preparationSchedule = new PreparationSchedule(numberOfCooks);
-    }
-
-    public Restaurant(String name, RestaurantType restaurantType, Location location) {
-        this(name, restaurantType, location, 1);
+        this.preparationSchedule = new PreparationSchedule();
     }
 
     public Restaurant(String name, Location location) {
@@ -74,6 +70,10 @@ public class Restaurant {
 
     public void setOpeningHours(DayOfWeek day, List<OpeningHours> openingHours) {
         openingSchedule.setOpeningHours(day, openingHours);
+        openingHours.stream()
+                .mapToInt(OpeningHours::numberOfCooks)
+                .max()
+                .ifPresent(preparationSchedule::ensureNumberOfCooks);
     }
 
     public boolean isOpenAt(LocalDateTime dateTime) {

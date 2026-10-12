@@ -16,11 +16,11 @@ public class PreparationSchedule {
     private final Map<TimeSlot, List<OrderItem>> fixedSlotPreparations = new LinkedHashMap<>();
     private final List<Map<TimeSlot, OrderItem>> cookSchedules = new ArrayList<>();
 
-    public PreparationSchedule(int numberOfCooks) {
-        if (numberOfCooks <= 0) throw new IllegalArgumentException("Number of cooks must be strictly positive");
+    public PreparationSchedule() {
+    }
 
-        for (int cookIndex = 0; cookIndex < numberOfCooks; cookIndex++)
-            cookSchedules.add(new LinkedHashMap<>());
+    public PreparationSchedule(int numberOfCooks) {
+        ensureNumberOfCooks(numberOfCooks);
     }
 
     public int getNumberOfCooks() {
@@ -29,6 +29,12 @@ public class PreparationSchedule {
 
     public void addCook() {
         cookSchedules.add(new LinkedHashMap<>());
+    }
+
+    public void ensureNumberOfCooks(int numberOfCooks) {
+        if (numberOfCooks <= 0) throw new IllegalArgumentException("Number of cooks must be strictly positive");
+
+        while (cookSchedules.size() < numberOfCooks) addCook();
     }
 
     public boolean isEmpty() {

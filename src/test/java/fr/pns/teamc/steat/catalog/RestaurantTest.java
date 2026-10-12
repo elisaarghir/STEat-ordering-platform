@@ -120,14 +120,14 @@ class RestaurantTest {
 
     @Test
     void testRestaurantUsesConfiguredOpeningHours() {
-        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
 
         assertTrue(restaurant.isOpenAt(LocalDateTime.of(2026, 10, 12, 13, 0)));
     }
 
     @Test
     void testRestaurantReturnsNextOpeningDateTime() {
-        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
 
         assertEquals(LocalDateTime.of(2026, 10, 12, 12, 0), restaurant.getNextOpeningDateTime(LocalDateTime.of(2026, 10, 12, 10, 0)));
     }
@@ -140,6 +140,8 @@ class RestaurantTest {
     @Test
     void testRestaurantStoresPreparationInCookSchedule() {
         OrderController orderController = new OrderController(mock(App.class));
+        restaurant.setOpeningHours(DayOfWeek.MONDAY,
+                List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
 
         Order order = orderController.createOrder();
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 1);
@@ -153,6 +155,18 @@ class RestaurantTest {
     }
 
     @Test
+    void testOpeningPeriodsCanHaveDifferentNumbersOfCooks() {
+        OpeningHours lunch = new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2);
+        OpeningHours dinner = new OpeningHours(LocalTime.of(19, 0), LocalTime.of(22, 0), 4);
+
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(lunch, dinner));
+
+        assertEquals(2, restaurant.getOpeningSchedule().getOpeningHours(DayOfWeek.MONDAY).get(0).numberOfCooks());
+        assertEquals(4, restaurant.getOpeningSchedule().getOpeningHours(DayOfWeek.MONDAY).get(1).numberOfCooks());
+        assertEquals(4, restaurant.getPreparationSchedule().getNumberOfCooks());
+    }
+
+    @Test
     void testRestaurantStoresOrderInFixedSlotWithoutAssigningCook() {
         Order order = new OrderController(mock(App.class)).createOrder();
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 2);
@@ -162,7 +176,7 @@ class RestaurantTest {
         restaurant.addOrderToFixedSlot(timeSlot, order);
 
         assertEquals(2, restaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
-        assertTrue(restaurant.getPreparationSchedule().getCookSchedule(0).isEmpty());
+        assertEquals(0, restaurant.getPreparationSchedule().getNumberOfCooks());
     }
 
     @Test

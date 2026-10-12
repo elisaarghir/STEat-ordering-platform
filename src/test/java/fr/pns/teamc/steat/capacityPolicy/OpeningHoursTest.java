@@ -15,7 +15,7 @@ class OpeningHoursTest {
 
     @BeforeEach
     void setUp() {
-        openingHours = new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0));
+        openingHours = new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2);
         date = LocalDate.of(2026, 10, 11);
     }
 
@@ -41,6 +41,19 @@ class OpeningHoursTest {
 
     @Test
     void testInvalidOpeningPeriodIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new OpeningHours(LocalTime.of(14, 0), LocalTime.of(12, 0)));
+        assertThrows(IllegalArgumentException.class, () -> new OpeningHours(LocalTime.of(14, 0), LocalTime.of(12, 0), 2));
+    }
+
+    @Test
+    void testNumberOfCooksIsConfiguredForOpeningPeriod() {
+        assertEquals(2, openingHours.numberOfCooks());
+    }
+
+    @Test
+    void testInvalidNumberOfCooksIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), -1));
     }
 }
