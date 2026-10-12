@@ -81,4 +81,15 @@ class SessionTest {
         // verify(userManager, times(1)).addUser(user);
         // TODO: UserManager.addUser has a package only visibility because of the security fix
     }
+
+    // Session.getRecommendations is delegated to the OrderController
+    @Test
+    void testGetRecommendationsDelegatesToOrderController() {
+        OrderController.Order order = mock(OrderController.Order.class);
+        Dish dish = new Dish("Cola", 3, "Soft drink");
+        when(orderController.getRecommendations(order)).thenReturn(java.util.List.of(dish));
+
+        assertEquals(java.util.List.of(dish), new Session(app).getRecommendations(order));
+        verify(orderController).getRecommendations(order);
+    }
 }

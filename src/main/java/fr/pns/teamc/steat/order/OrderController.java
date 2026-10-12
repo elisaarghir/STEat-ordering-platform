@@ -26,6 +26,14 @@ public class OrderController {
         return new Order();
     }
 
+    /** Suggestions for an order; empty while no dish has been added. Never fails the order. */
+    public List<Dish> getRecommendations(Order order){
+        if (order.getOrderItems().isEmpty()){
+            return List.of();
+        }
+        return APP_INSTANCE.getRecommendationStrategy().suggest(order);
+    }
+
     public OrderSaver getOrderSaver(){
         return orderSaver;
     }
