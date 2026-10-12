@@ -11,6 +11,7 @@ import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
@@ -346,5 +347,32 @@ class OrderControllerTest {
 
         verify(app, never()).getPaymentService();
         verifyNoInteractions(paymentService);
+    }
+
+    // an empty order gets no recommendation and the strategy is not even asked
+    @Test
+    void testGetRecommendationsEmptyOrder() {
+        App app = mock(App.class);
+        RecommendationStrategy strategy = mock(RecommendationStrategy.class);
+        when(app.getRecommendationStrategy()).thenReturn(strategy);
+        OrderController controller = new OrderController(app);
+
+        assertTrue(controller.getRecommendations(controller.createOrder()).isEmpty());
+        verifyNoInteractions(strategy);
+    }
+
+    // a non-empty order is delegated to the RecommendationStrategy
+    @Test
+    void testGetRecommendationsDelegatesToStrategy() {
+        App app = mock(App.class);
+        RecommendationStrategy strategy = mock(RecommendationStrategy.class);
+        when(app.getRecommendationStrategy()).thenReturn(strategy);
+        OrderController controller = new OrderController(app);
+        Order order = controller.createOrder();
+        order.addDish(margherita, 1);
+        when(strategy.suggest(order)).thenReturn(List.of(calzone));
+
+        assertEquals(List.of(calzone), controller.getRecommendations(order));
+        verify(strategy).suggest(order);
     }
 }
