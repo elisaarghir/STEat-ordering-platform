@@ -17,16 +17,4 @@ public record OpeningHours(LocalTime openingTime, LocalTime closingTime) {
 
         return !time.isBefore(openingTime) && time.isBefore(closingTime);
     }
-
-    public LocalDateTime getNextOpeningDateTime(LocalDateTime dateTime) {
-        if (dateTime == null) throw new IllegalArgumentException("Date and time cannot be null");
-
-        if (isOpenAt(dateTime))
-            return dateTime;
-
-        if (dateTime.toLocalTime().isBefore(openingTime))
-            return dateTime.toLocalDate().atTime(openingTime);
-
-        return dateTime.toLocalDate().plusDays(1).atTime(openingTime);
-    }
 }

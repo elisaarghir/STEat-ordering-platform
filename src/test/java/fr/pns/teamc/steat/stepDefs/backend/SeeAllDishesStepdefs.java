@@ -2,14 +2,12 @@ package fr.pns.teamc.steat.stepDefs.backend;
 
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
-import fr.pns.teamc.steat.catalog.OpeningHours;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.other.Location;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +28,7 @@ public class SeeAllDishesStepdefs {
     public void theRestaurantOffersTheDish(String restaurantName, String dishName, Integer price) {
         boolean exists = catalog.getRestaurants().anyMatch(r -> r.getName().equals(restaurantName));
         if (!exists) {
-            catalog.addRestaurant(new Restaurant(restaurantName, new Location("Biot", "Route des Colles", 930), new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0))));
+            catalog.addRestaurant(new Restaurant(restaurantName, new Location("Biot", "Route des Colles", 930)));
         }
         catalog.addDish(restaurantName, new Dish(dishName, price, dishName + " description", 10));
     }
