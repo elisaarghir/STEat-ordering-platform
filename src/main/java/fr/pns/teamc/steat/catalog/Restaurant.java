@@ -4,10 +4,12 @@ import fr.pns.teamc.steat.other.Location;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 public class Restaurant {
 
+    private final UUID id;
     private final String name;
     private final RestaurantType restaurantType;
     private final Location location;
@@ -16,6 +18,7 @@ public class Restaurant {
     private LoyaltyDiscount loyaltyDiscount = new LoyaltyDiscount(0,10000);
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
+        this.id = UUID.randomUUID();
         this.name = name;
         this.restaurantType = restaurantType;
         this.location = location;
@@ -23,6 +26,10 @@ public class Restaurant {
 
     public Restaurant(String name, Location location){
         this(name, RestaurantType.RESTAURANT, location);
+    }
+
+    public UUID getId() {
+        return id;
     }
 
     public RestaurantType getRestaurantType(){

@@ -2,6 +2,7 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.delivery.DeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
@@ -31,7 +32,8 @@ class OrderSaverTest {
     void setUp() {
         orderSaver = new OrderSaver();
         userProfile = new UserManager().factory().createUser("Thomas", new Location("Nice", "foo", 1));
-        order = new OrderController(mock(App.class)).createOrder();
+        Restaurant restaurant = new Restaurant("Test", new Location("Nice", "foo", 1));
+        order = new OrderController(mock(App.class)).createOrder(userProfile, restaurant);
         order.addDish(new Dish("Margherita", 12, "Tomato, mozzarella, basil"), 1);
     }
 

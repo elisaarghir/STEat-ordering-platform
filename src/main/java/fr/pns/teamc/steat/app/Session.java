@@ -11,6 +11,7 @@ import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 
+import java.util.UUID;
 import java.util.stream.Stream;
 
 public class Session {
@@ -42,6 +43,14 @@ public class Session {
 
     public Catalog getCatalog() {
         return APP_INSTANCE.getCatalogService().getCatalog();
+    }
+
+    public Restaurant getRestaurant(UUID id) {
+        return APP_INSTANCE.getCatalogService().getRestaurant(id);
+    }
+
+    public Restaurant getRestaurant(String name) {
+        return APP_INSTANCE.getCatalogService().getRestaurant(name);
     }
 
     public void addDish(UserProfile staff, Dish dish) {

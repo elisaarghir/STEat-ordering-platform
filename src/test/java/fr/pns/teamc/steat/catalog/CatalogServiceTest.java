@@ -42,7 +42,7 @@ class CatalogServiceTest {
     void testGetRestaurantWithNullNameThrows() {
         catalogService.addRestaurant(new Restaurant("PolyPizza", location));
 
-        assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant(null));
+        assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant((String) null));
     }
 
     // C5 – only real restaurants can be selected from the catalog
@@ -289,8 +289,8 @@ class CatalogServiceTest {
     void testAddDiscountToExistingRestaurant() {
         Restaurant restaurant = new Restaurant("PolyPizza", location);
         catalogService.addRestaurant(restaurant);
-
-        catalogService.addDiscount(restaurant, 20);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+        catalogService.addDiscount(staff, 20);
 
         assertEquals(20, restaurant.getDiscount());
     }
@@ -299,13 +299,12 @@ class CatalogServiceTest {
     @Test
     void testAddDiscountToUnknownRestaurantThrows() {
         Restaurant unknownRestaurant = new Restaurant("Unknown", location);
-
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(unknownRestaurant));
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> catalogService.addDiscount(unknownRestaurant, 10));
+                () -> catalogService.addDiscount(staff, 10));
 
         assertEquals("This restaurant doesn't exist", exception.getMessage());
     }
-}
 
 
     @Test

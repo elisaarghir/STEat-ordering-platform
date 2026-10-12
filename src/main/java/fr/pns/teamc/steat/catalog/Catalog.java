@@ -3,6 +3,8 @@ package fr.pns.teamc.steat.catalog;
 import fr.pns.teamc.steat.other.Location;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 public class Catalog {
@@ -21,6 +23,12 @@ public class Catalog {
 
     public Stream<RestaurantInfos> byName(String name){
         return restaurants.stream().filter(r -> r.name().equalsIgnoreCase(name));
+    }
+
+    public Optional<RestaurantInfos> byId(UUID id) {
+        return restaurants.stream()
+                .filter(r -> r.id().equals(id))
+                .findFirst();
     }
 
     public Stream<RestaurantInfos> byType(RestaurantType type) {

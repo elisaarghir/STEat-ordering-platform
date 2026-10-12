@@ -250,7 +250,7 @@ class OrderControllerTest {
 
         OrderController controller = new OrderController(app);
         deliveryService.addListener(controller.getOrderSaver());
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(userProfile, pizzeria);
         order.addDish(margherita, 2);
 
         controller.processOrder(userProfile, order);
@@ -296,7 +296,7 @@ class OrderControllerTest {
         when(paymentService.requestPayment()).thenReturn(false);
 
         OrderController controller = new OrderController(app);
-        Order order = controller.createOrder();
+        Order order = controller.createOrder(userProfile, pizzeria);
         order.addDish(margherita, 2);
 
         controller.processOrder(userProfile, order);

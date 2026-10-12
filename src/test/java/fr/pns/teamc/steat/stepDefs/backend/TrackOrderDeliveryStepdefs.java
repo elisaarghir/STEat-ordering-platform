@@ -2,6 +2,8 @@ package fr.pns.teamc.steat.stepDefs.backend;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantType;
 import fr.pns.teamc.steat.delivery.DeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
@@ -32,10 +34,12 @@ public class TrackOrderDeliveryStepdefs {
     PaymentService paymentService;
     OrderController orderController;
     List<DeliveryStatus> reportedStatuses = new ArrayList<>();
+    Restaurant restaurant;
 
     @Given("a registered user {string}")
     public void aRegisteredUser(String name) {
         user = new UserManager().factory().createUser(name, new Location("Biot", "Route des Colles", 930));
+        restaurant = new Restaurant("Test Restaurant", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
 
         random = mock(Random.class);
         when(random.nextInt(anyInt())).thenReturn(0);
@@ -84,7 +88,7 @@ public class TrackOrderDeliveryStepdefs {
     }
 
     private void order(int amount, String dishName) {
-        OrderController.Order order = orderController.createOrder();
+        OrderController.Order order = orderController.createOrder(user, restaurant);
         order.addDish(new Dish(dishName, 12, dishName + " description"), amount);
         orderController.processOrder(user, order);
     }
@@ -92,7 +96,7 @@ public class TrackOrderDeliveryStepdefs {
     @Then("the order of {string} has the delivery status {string}")
     public void theOrderHasTheDeliveryStatus(String dishName, String status) {
         OrderInfos orderInfos = orderController.getOrderSaver().getOrders(user)
-                .filter(o -> o.kart().get(0).dish().name().equals(dishName))
+                .filter(o -> o.kart().get(0).getDish().name().equals(dishName))
                 .findFirst()
                 .orElseThrow();
         assertEquals(DeliveryStatus.valueOf(status), orderInfos.deliveryStatus());
