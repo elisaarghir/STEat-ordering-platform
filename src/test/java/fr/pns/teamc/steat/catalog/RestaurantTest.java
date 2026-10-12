@@ -1,6 +1,7 @@
 package fr.pns.teamc.steat.catalog;
 
 import fr.pns.teamc.steat.app.App;
+import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
 import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
 import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
 import fr.pns.teamc.steat.order.Order;
@@ -23,6 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class RestaurantTest {
 
@@ -159,5 +163,66 @@ class RestaurantTest {
 
         assertEquals(2, restaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
         assertTrue(restaurant.getPreparationSchedule().getCookSchedule(0).isEmpty());
+    }
+
+    @Test
+    void testRestaurantUsesConfiguredCapacityPolicy() {
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        Order order = new OrderController(mock(App.class)).createOrder();
+        LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
+        when(capacityPolicy.getPreparationTime(order, restaurant)).thenReturn(preparationTime);
+        restaurant.setCapacityPolicy(capacityPolicy);
+
+        assertSame(capacityPolicy, restaurant.getCapacityPolicy());
+        assertEquals(preparationTime, restaurant.getPreparationTime(order));
+        verify(capacityPolicy).getPreparationTime(order, restaurant);
+    }
+
+    @Test
+    void testRestaurantCapacityPolicyCanBeReplaced() {
+        CapacityPolicy firstPolicy = mock(CapacityPolicy.class);
+        CapacityPolicy secondPolicy = mock(CapacityPolicy.class);
+        Order order = new OrderController(mock(App.class)).createOrder();
+        LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 13, 0);
+        when(secondPolicy.getPreparationTime(order, restaurant)).thenReturn(preparationTime);
+        restaurant.setCapacityPolicy(firstPolicy);
+        restaurant.setCapacityPolicy(secondPolicy);
+
+        assertSame(secondPolicy, restaurant.getCapacityPolicy());
+        assertEquals(preparationTime, restaurant.getPreparationTime(order));
+        verifyNoInteractions(firstPolicy);
+        verify(secondPolicy).getPreparationTime(order, restaurant);
+    }
+
+    @Test
+    void testCalculatingPreparationTimeDoesNotModifyPreparationSchedule() {
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        Order order = new OrderController(mock(App.class)).createOrder();
+        when(capacityPolicy.getPreparationTime(order, restaurant))
+                .thenReturn(LocalDateTime.of(2026, 10, 12, 12, 30));
+        restaurant.setCapacityPolicy(capacityPolicy);
+
+        restaurant.getPreparationTime(order);
+
+        assertTrue(restaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testNullCapacityPolicyIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> restaurant.setCapacityPolicy(null));
+    }
+
+    @Test
+    void testPreparationTimeRequiresConfiguredCapacityPolicy() {
+        Order order = new OrderController(mock(App.class)).createOrder();
+
+        assertThrows(IllegalStateException.class, () -> restaurant.getPreparationTime(order));
+    }
+
+    @Test
+    void testNullOrderPreparationTimeIsRejected() {
+        restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
+
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(null));
     }
 }

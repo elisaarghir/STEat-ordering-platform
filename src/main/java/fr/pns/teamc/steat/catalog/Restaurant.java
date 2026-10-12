@@ -1,5 +1,6 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
 import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
 import fr.pns.teamc.steat.capacityPolicy.OpeningSchedule;
 import fr.pns.teamc.steat.capacityPolicy.PreparationSchedule;
@@ -22,10 +23,7 @@ public class Restaurant {
     private final List<Dish> dishes = new ArrayList<>();
     private final OpeningSchedule openingSchedule;
     private final PreparationSchedule preparationSchedule;
-
-    public Restaurant(String name, RestaurantType restaurantType, Location location) {
-        this(name, restaurantType, location, 1);
-    }
+    private CapacityPolicy capacityPolicy;
 
     public Restaurant(String name, RestaurantType restaurantType, Location location, int numberOfCooks) {
         this.name = name;
@@ -35,15 +33,19 @@ public class Restaurant {
         this.preparationSchedule = new PreparationSchedule(numberOfCooks);
     }
 
+    public Restaurant(String name, RestaurantType restaurantType, Location location) {
+        this(name, restaurantType, location, 1);
+    }
+
     public Restaurant(String name, Location location) {
         this(name, RestaurantType.RESTAURANT, location);
     }
 
-    public RestaurantType getRestaurantType(){
+    public RestaurantType getRestaurantType() {
         return restaurantType;
     }
 
-    public Location getLocation(){
+    public Location getLocation() {
         return location;
     }
 
@@ -58,7 +60,7 @@ public class Restaurant {
                 .orElse(null);
     }
 
-    public Stream<Dish> getDishes(){
+    public Stream<Dish> getDishes() {
         return dishes.stream();
     }
 
@@ -84,6 +86,22 @@ public class Restaurant {
 
     public PreparationSchedule getPreparationSchedule() {
         return preparationSchedule;
+    }
+
+    public CapacityPolicy getCapacityPolicy() {
+        return capacityPolicy;
+    }
+
+    public void setCapacityPolicy(CapacityPolicy capacityPolicy) {
+        if (capacityPolicy == null) throw new IllegalArgumentException("Capacity policy cannot be null");
+        this.capacityPolicy = capacityPolicy;
+    }
+
+    public LocalDateTime getPreparationTime(Order order) {
+        if (order == null) throw new IllegalArgumentException("Order cannot be null");
+        if (capacityPolicy == null) throw new IllegalStateException("No capacity policy configured");
+
+        return capacityPolicy.getPreparationTime(order, this);
     }
 
     public void addPreparation(int cookIndex, TimeSlot timeSlot, OrderItem orderItem) {
