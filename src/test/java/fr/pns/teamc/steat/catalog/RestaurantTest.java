@@ -105,4 +105,64 @@ class RestaurantTest {
         restaurant.addDiscount(25);
         assertEquals(25, restaurant.getDiscount());
     }
+
+    // R6 – loyalty discount is applied every N orders
+    @Test
+    void testLoyaltyDiscountAppliedEveryNOrders() {
+        restaurant.addDiscount(10);
+        restaurant.addLoyaltyDiscount(5, 10); // 5% extra every 10 orders
+
+        assertEquals(10, restaurant.getTotalDiscount(1));  // 1 % 10 != 0
+        assertEquals(10, restaurant.getTotalDiscount(9));  // 9 % 10 != 0
+        assertEquals(15, restaurant.getTotalDiscount(10)); // 10 % 10 == 0
+        assertEquals(10, restaurant.getTotalDiscount(11)); // 11 % 10 != 0
+        assertEquals(10, restaurant.getTotalDiscount(19)); // 19 % 10 != 0
+        assertEquals(15, restaurant.getTotalDiscount(20)); // 20 % 10 == 0
+    }
+
+    // R6 – loyalty discount with no regular discount
+    @Test
+    void testLoyaltyDiscountWithoutRegularDiscount() {
+        restaurant.addLoyaltyDiscount(10, 5); // 10% every 5 orders
+
+        assertEquals(0, restaurant.getTotalDiscount(1));  // 1 % 5 != 0
+        assertEquals(0, restaurant.getTotalDiscount(4));  // 4 % 5 != 0
+        assertEquals(10, restaurant.getTotalDiscount(5)); // 5 % 5 == 0
+        assertEquals(0, restaurant.getTotalDiscount(6));  // 6 % 5 != 0
+    }
+
+    // R6 – loyalty discount with zero amount is same as no loyalty discount
+    @Test
+    void testLoyaltyDiscountWithZeroAmount() {
+        restaurant.addDiscount(15);
+        restaurant.addLoyaltyDiscount(0, 10); // 0% every 10 orders
+
+        assertEquals(15, restaurant.getTotalDiscount(0));
+        assertEquals(15, restaurant.getTotalDiscount(10));
+        assertEquals(15, restaurant.getTotalDiscount(20));
+    }
+
+    // R6 – updating loyalty discount overrides previous loyalty discount
+    @Test
+    void testUpdateLoyaltyDiscount() {
+        restaurant.addDiscount(10);
+        restaurant.addLoyaltyDiscount(5, 10);
+        assertEquals(10, restaurant.getTotalDiscount(0));
+
+        restaurant.addLoyaltyDiscount(8, 5); // Change to 8% every 5 orders
+        assertEquals(18, restaurant.getTotalDiscount(5)); // 10 + 8
+        assertEquals(10, restaurant.getTotalDiscount(1));  // only regular discount
+    }
+
+    // R6 – default loyalty discount has high threshold so it never triggers
+    @Test
+    void testDefaultLoyaltyDiscountNeverTriggers() {
+        restaurant.addDiscount(10);
+        // Default loyalty discount is (0, 10000)
+
+        assertEquals(10, restaurant.getTotalDiscount(0));
+        assertEquals(10, restaurant.getTotalDiscount(100));
+        assertEquals(10, restaurant.getTotalDiscount(9999));
+        // Only at 10000 would it trigger, but amount is 0 anyway
+    }
 }

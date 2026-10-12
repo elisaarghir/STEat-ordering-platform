@@ -13,6 +13,7 @@ public class Restaurant {
     private final Location location;
     private final List<Dish> dishes = new ArrayList<>();
     private int discount = 0; // Discount percentage (e.g., 20 means 20% off)
+    private LoyaltyDiscount loyaltyDiscount = new LoyaltyDiscount(0,10000);
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
         this.name = name;
@@ -40,6 +41,17 @@ public class Restaurant {
         discount = amount;
     }
 
+    public int getTotalDiscount(int nbPreviousOrder){
+        if((nbPreviousOrder % loyaltyDiscount.nbPreviousOrder)==0 && nbPreviousOrder!=0){
+            return this.discount+loyaltyDiscount.amount;
+        }
+        return discount;
+    }
+
+    public void addLoyaltyDiscount(int amount, int nbPreviousOrder){
+        loyaltyDiscount = new LoyaltyDiscount(amount,nbPreviousOrder);
+    }
+
     public Dish getDish(String dishName) {
         return dishes.stream()
                 .filter(dish -> dish.name().equals(dishName))
@@ -57,6 +69,9 @@ public class Restaurant {
     public void addDish(Dish dish) {
         dishes.add(dish);
     }
+
+
+    private record LoyaltyDiscount(int amount,int nbPreviousOrder) {}
 
 
 }
