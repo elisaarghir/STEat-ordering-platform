@@ -1,5 +1,6 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.catalog.Catalog;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderInfos;
@@ -33,7 +34,7 @@ public class Session {
         return APP_INSTANCE.getOrderController().getOrderSaver().getOrders(userProfile);
     }
 
-    public Stream<Restaurant> getCatalog() {
-        return APP_INSTANCE.getCatalogService().getRestaurants();
+    public Catalog getCatalog() {
+        return APP_INSTANCE.getCatalogService().getCatalog();
     }
 }
