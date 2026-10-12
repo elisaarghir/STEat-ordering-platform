@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 public class RecommendationStepdefs {
 
     private static final DeliveryInfos ANY_DELIVERY =
-            new DeliveryInfos(LocalTime.NOON, new Location("Biot", "Route des Colles", 930));
+            new DeliveryInfos(LocalTime.NOON, new Location("Biot", "Route des Colles", 930), "D-past");
 
     private final CatalogService catalog = new CatalogService();
     private final UserManager userManager = new UserManager();
@@ -77,7 +77,7 @@ public class RecommendationStepdefs {
         catalog.addRestaurant(new Restaurant(restaurantName, new Location("Biot", "Route des Colles", 930)));
         for (Map<String, String> line : menu) {
             DishCategory category = DishCategory.valueOf(line.get("category"));
-            catalog.addDish(restaurantName, new Dish(line.get("name"), 10, line.get("name") + " description", category));
+            catalog.getRestaurant(restaurantName).addDish(new Dish(line.get("name"), 10, line.get("name") + " description", category));
         }
     }
 

@@ -11,12 +11,12 @@ import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
 import org.mockito.Mockito;
 
 import java.lang.reflect.Constructor;
