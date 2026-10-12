@@ -1,4 +1,12 @@
 package fr.pns.teamc.steat.monitoring.delivery;
 
-public class DeliveryPointUnreachableStrategy {
+import fr.pns.teamc.steat.app.App;
+
+public class DeliveryPointUnreachableStrategy implements BadDeliveryStrategy{
+
+
+    @Override
+    public void apply(App app) {
+        System.out.println("You can ask for a full refund or another pickup location, without extra fees.");
+    }
 }

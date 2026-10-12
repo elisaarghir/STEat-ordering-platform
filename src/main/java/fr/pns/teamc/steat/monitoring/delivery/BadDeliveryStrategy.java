@@ -1,4 +1,8 @@
 package fr.pns.teamc.steat.monitoring.delivery;
 
-public abstract class BadDeliveryStrategy {
+import fr.pns.teamc.steat.app.App;
+
+public interface BadDeliveryStrategy {
+
+    void apply(App app);
 }

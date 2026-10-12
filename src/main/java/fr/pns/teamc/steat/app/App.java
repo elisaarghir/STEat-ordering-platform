@@ -7,6 +7,7 @@ import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -30,6 +31,7 @@ public class App {
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(AppHolder.INSTANCE));
         deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
     }
 
