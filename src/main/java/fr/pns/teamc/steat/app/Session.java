@@ -17,8 +17,8 @@ public class Session {
         APP_INSTANCE = appInstance;
     }
 
-    public OrderController.Order order(){
-        return APP_INSTANCE.getOrderController().createOrder();
+    public OrderController.Order order(UserProfile userProfile, Restaurant restaurant){
+        return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
     }
 
     public void completeOrder(UserProfile userProfile, OrderController.Order order){

@@ -1,6 +1,8 @@
 package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantType;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController;
@@ -23,6 +25,7 @@ class SessionTest {
     private App app;
     private UserProfile userProfile;
     private OrderController orderController;
+    private Restaurant restaurant;
 
     @BeforeEach
     void setUp() {
@@ -40,6 +43,9 @@ class SessionTest {
         Mockito.when(app.getUserManager()).thenReturn(userManager);
 
         userProfile = userManager.factory().createUser("Philippe Collet", new Location("Nice", "route très chelou", 34));
+
+        restaurant = new Restaurant("Les choix d'Anna", RestaurantType.RESTAURANT, new Location("Nice","Boulevard Carnot",23));
+
     }
 
     @Test
@@ -47,7 +53,7 @@ class SessionTest {
         Session session = App.createSession();
 
         assertNotNull(session);
-        assertInstanceOf(OrderController.Order.class, session.order());
+        assertInstanceOf(OrderController.Order.class, session.order(userProfile,restaurant));
     }
 
 
@@ -57,7 +63,7 @@ class SessionTest {
     void testCompleteOrderCallsProcessOrder() {
         // TODO: There is a mockito issue
         Session session = App.createSession();
-        OrderController.Order order = session.order();
+        OrderController.Order order = session.order(userProfile, restaurant);
 
         session.completeOrder(userProfile, order);
 

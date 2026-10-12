@@ -1,5 +1,11 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserProfile;
+
+import java.util.stream.Stream;
+
 public class AppRunner {
 
     private Session session;
@@ -19,9 +25,10 @@ public class AppRunner {
     }
 
     public void run(){
-
+        Stream<Restaurant> catalog = session.getCatalog();
         System.out.println("AppRunner -- Running");
-        session.order();
+        UserProfile user = session.register("Phillipe Colet",new Location("Nice", "boulevard Carnot", 25));
+        session.order(user ,catalog.findFirst().orElseThrow());
 
     }
 }
