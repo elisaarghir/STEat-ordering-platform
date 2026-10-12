@@ -7,9 +7,19 @@ import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.DelayRule;
+import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
+import fr.pns.teamc.steat.monitoring.FailureRateRule;
+import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
+import fr.pns.teamc.steat.recommendation.LocalFallbackStrategy;
+import fr.pns.teamc.steat.recommendation.MockExternalAIServiceClient;
+import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
+import fr.pns.teamc.steat.recommendation.ResilientRecommendationStrategy;
+import fr.pns.teamc.steat.recommendation.SuggestionValidator;
 import fr.pns.teamc.steat.user.UserManager;
 
 import java.util.List;
@@ -22,6 +32,7 @@ public class App {
     private final DeliveryService deliveryService;
     private final PaymentService paymentService;
     private final UserManager userManager;
+    private final RecommendationStrategy recommendationStrategy;
 
     private App(){
         orderController = new OrderController(AppHolder.INSTANCE);
@@ -29,6 +40,14 @@ public class App {
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
+        deliveryService.addListener(orderController.getOrderSaver());
+        deliveryService.addListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
+
+        SuggestionValidator validator = new SuggestionValidator(catalogService);
+        recommendationStrategy = new ResilientRecommendationStrategy(
+                new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
+                new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
+
         deliveryService.addListener(orderController.getOrderSaver());
         deliveryService.addListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
     }
@@ -40,6 +59,7 @@ public class App {
     public DeliveryService getDeliveryService(){return deliveryService;}
     public PaymentService getPaymentService(){return paymentService;}
     public UserManager getUserManager(){return userManager;}
+    public RecommendationStrategy getRecommendationStrategy(){return recommendationStrategy;}
 
     private static class AppHolder {
         private static final App INSTANCE = new App();

@@ -12,6 +12,7 @@ import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.UUID;
+import java.util.List;
 import java.util.stream.Stream;
 
 public class Session {
@@ -27,6 +28,10 @@ public class Session {
 
     public void completeOrder(UserProfile userProfile, OrderController.Order order){
         APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    }
+
+    public List<Dish> getRecommendations(OrderController.Order order){
+        return APP_INSTANCE.getOrderController().getRecommendations(order);
     }
 
     public UserProfile register(String name, Location location) {

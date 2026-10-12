@@ -9,7 +9,6 @@ import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
-import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,5 +85,16 @@ class SessionTest {
         verify(app, times(1)).getUserManager();
         // verify(userManager, times(1)).addUser(user);
         // TODO: UserManager.addUser has a package only visibility because of the security fix
+    }
+
+    // Session.getRecommendations is delegated to the OrderController
+    @Test
+    void testGetRecommendationsDelegatesToOrderController() {
+        OrderController.Order order = mock(OrderController.Order.class);
+        Dish dish = new Dish("Cola", 3, "Soft drink");
+        when(orderController.getRecommendations(order)).thenReturn(java.util.List.of(dish));
+
+        assertEquals(java.util.List.of(dish), new Session(app).getRecommendations(order));
+        verify(orderController).getRecommendations(order);
     }
 }
