@@ -68,6 +68,13 @@ public class ExternalDeliveryService implements DeliveryService {
 
         DeliveryEvent event = new DeliveryEvent(infos, arrivalTime, status);
         notifyListeners(event);
+
+        if (status == DeliveryStatus.FAILED){
+            DeliveryFailureStatus[] statuses = DeliveryFailureStatus.values();
+            DeliveryFailureStatus failureStatus = statuses[random.nextInt(statuses.length)];
+            notifyBadDeliveryListeners(new BadDeliveryEvent(infos, failureStatus));
+        }
+
         return event;
     }
 
