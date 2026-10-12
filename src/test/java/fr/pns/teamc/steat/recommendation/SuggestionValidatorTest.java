@@ -7,6 +7,8 @@ import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +53,8 @@ class SuggestionValidatorTest {
         catalogService.addRestaurant(polyPizza);
         catalogService.addRestaurant(polyBurger);
 
-        order = new OrderController(null).createOrder();
+        UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
+        order = new OrderController(null).createOrder(user, polyPizza);
         order.addDish(margherita, 1);
         validator = new SuggestionValidator(catalogService);
     }
@@ -132,7 +135,9 @@ class SuggestionValidatorTest {
     // AI3 – an empty order has no restaurant, so nothing can be validated
     @Test
     void testEmptyOrderGivesNoSuggestion() {
-        Order emptyOrder = new OrderController(null).createOrder();
+        UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", new Location("Nice", "foo", 1));
+        Order emptyOrder = new OrderController(null).createOrder(user, restaurant);
 
         assertTrue(validator.validate(emptyOrder, List.of(cola)).isEmpty());
     }

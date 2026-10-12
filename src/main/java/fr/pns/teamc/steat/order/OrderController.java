@@ -2,6 +2,7 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -22,9 +23,10 @@ public class OrderController {
         orderSaver = new OrderSaver();
     }
 
-    public Order createOrder(){
-        return new Order();
-    }
+    public Order createOrder(UserProfile userProfile,Restaurant restaurant ){
+        int previousOrderSameRestaurant = (int) orderSaver.getOrders(userProfile).filter(orderInfos -> orderInfos.restaurant().equals(restaurant)).count();
+        return new Order(previousOrderSameRestaurant,restaurant);
+    };
 
     /** Suggestions for an order; empty while no dish has been added. Never fails the order. */
     public List<Dish> getRecommendations(Order order){
@@ -41,17 +43,24 @@ public class OrderController {
 
     public static class Order{
         private List<OrderItem> items;
+        private Restaurant restaurant;
+        private int previousOrderSameRestaurant;
 
-        private Order(){
+        private Order(int previousOrderSameRestaurant,Restaurant restaurant){
             items = new ArrayList<>();
+            this.restaurant = restaurant;
+            this.previousOrderSameRestaurant = previousOrderSameRestaurant;
         }
 
         public void addDish(Dish dish, int amount){
-            items.add(new OrderItem(dish,amount));
+            items.add(new OrderItem(dish,amount, restaurant,previousOrderSameRestaurant));
+        }
+
+        public Restaurant getRestaurant() {
+            return restaurant;
         }
 
         public List<OrderItem> getOrderItems() {
-
             return List.copyOf(items);
         }
     }
