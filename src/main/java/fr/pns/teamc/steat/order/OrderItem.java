@@ -24,18 +24,17 @@ public class OrderItem {
 
     private final Restaurant restaurant;
     private final int totalPrice;
-    private final int nbPreviousOrder;
+
 
     public OrderItem(Dish dish, int amount, Restaurant restaurant, int nbPreviousOrder){
         this.dish = dish;
         this.amount = amount;
         this.restaurant = restaurant;
-        this.nbPreviousOrder = nbPreviousOrder;
-        this.totalPrice = computePrice();
+        this.totalPrice = computePrice(nbPreviousOrder);
 
     }
 
-    private int computePrice(){
+    private int computePrice(int nbPreviousOrder){
         return dish.cost()*amount*(100-restaurant.getTotalDiscount(nbPreviousOrder))/100;
     }
 
