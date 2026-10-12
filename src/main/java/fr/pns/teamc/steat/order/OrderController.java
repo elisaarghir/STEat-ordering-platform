@@ -5,6 +5,7 @@ import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.user.UserProfile;
 
 import javax.swing.plaf.TableHeaderUI;
 import java.util.ArrayList;
@@ -13,14 +14,20 @@ import java.util.List;
 public class OrderController {
 
     private final App APP_INSTANCE;
+    private final OrderSaver orderSaver;
 
 
     public OrderController(App appInstance){
         APP_INSTANCE = appInstance;
+        orderSaver = new OrderSaver();
     }
 
     public Order createOrder(){
         return new Order();
+    }
+
+    public OrderSaver getOrderSaver(){
+        return orderSaver;
     }
 
 
@@ -41,7 +48,7 @@ public class OrderController {
         }
     }
 
-    public void processOrder(Order order){
+    public void processOrder(UserProfile userProfile, Order order){
         if (order.getOrderItems().isEmpty()){
             System.out.println("The order is empty, please add an item.");
             return;
@@ -56,5 +63,6 @@ public class OrderController {
             return;
         }
         System.out.println("The order is completed.");
+        getOrderSaver().saveOrder(order, infos, userProfile);
     }
 }

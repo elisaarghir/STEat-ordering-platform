@@ -9,6 +9,8 @@ import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,7 @@ class OrderControllerTest {
     private OrderController orderController;
     private Dish margherita;
     private Dish calzone;
+    private UserProfile userProfile;
 
     @BeforeEach
     void setUp() {
@@ -37,6 +40,11 @@ class OrderControllerTest {
 
         Mockito.when(appSingleton.getDeliveryService()).thenReturn(deliveryService);
         Mockito.when(appSingleton.getPaymentService()).thenReturn(new ExternalPaymentService());
+
+        UserManager userManager = new UserManager();
+        Mockito.when(appSingleton.getUserManager()).thenReturn(userManager);
+
+        userProfile = userManager.factory().createUser("Thomas", new Location("Nice", "foo", 1));
 
         orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
@@ -151,7 +159,7 @@ class OrderControllerTest {
         order.addDish(calzone, 500);
         assertEquals(2, order.getOrderItems().size());
 
-        orderController.processOrder(order);
+        orderController.processOrder(userProfile, order);
     }
 
     // US4 – a non-empty order asks the external delivery service exactly once
@@ -166,7 +174,7 @@ class OrderControllerTest {
         Order order = controller.createOrder();
         order.addDish(margherita, 2);
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         verify(app).getDeliveryService();
         verify(deliveryService, times(1)).askForDelivery();
@@ -188,7 +196,7 @@ class OrderControllerTest {
         Order order = controller.createOrder();
         order.addDish(calzone, 1);
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         verify(random).nextInt(4);
         verify(random).nextInt(3);
@@ -207,7 +215,7 @@ class OrderControllerTest {
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder();
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         verify(app, never()).getDeliveryService();
         verifyNoInteractions(deliveryService);
@@ -226,7 +234,7 @@ class OrderControllerTest {
         order.addDish(margherita, 2);
         order.addDish(calzone, 1);
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         assertEquals(List.of(new OrderItem(margherita, 2), new OrderItem(calzone, 1)), order.getOrderItems());
     }
@@ -245,7 +253,7 @@ class OrderControllerTest {
         Order order = controller.createOrder();
         order.addDish(margherita, 2);
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         verify(paymentService, times(1)).requestPayment();
     }
@@ -260,7 +268,7 @@ class OrderControllerTest {
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder();
 
-        controller.processOrder(order);
+        controller.processOrder(userProfile, order);
 
         verify(app, never()).getPaymentService();
         verifyNoInteractions(paymentService);
