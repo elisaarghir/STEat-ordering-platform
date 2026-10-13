@@ -1,7 +1,7 @@
 package fr.pns.teamc.steat.recommendation;
 
 import fr.pns.teamc.steat.catalog.Dish;
-import fr.pns.teamc.steat.order.OrderController.Order;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.user.UserManager;

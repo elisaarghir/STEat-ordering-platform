@@ -8,8 +8,7 @@ import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.user.UserProfile;
 
-import javax.swing.plaf.TableHeaderUI;
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class OrderController {
@@ -40,36 +39,18 @@ public class OrderController {
         return orderSaver;
     }
 
-
-    public static class Order{
-        private List<OrderItem> items;
-        private Restaurant restaurant;
-        private int previousOrderSameRestaurant;
-
-        private Order(int previousOrderSameRestaurant,Restaurant restaurant){
-            items = new ArrayList<>();
-            this.restaurant = restaurant;
-            this.previousOrderSameRestaurant = previousOrderSameRestaurant;
-        }
-
-        public void addDish(Dish dish, int amount){
-            items.add(new OrderItem(dish,amount, restaurant,previousOrderSameRestaurant));
-        }
-
-        public Restaurant getRestaurant() {
-            return restaurant;
-        }
-
-        public List<OrderItem> getOrderItems() {
-            return List.copyOf(items);
-        }
+    public void processOrder(UserProfile userProfile, Order order){
+        processOrder(userProfile, order, LocalDateTime.now());
     }
 
-    public void processOrder(UserProfile userProfile, Order order){
+    public void processOrder(UserProfile userProfile, Order order, LocalDateTime evaluationTime){
         if (order.getOrderItems().isEmpty()){
             System.out.println("The order is empty, please add an item.");
             return;
         }
+
+        Restaurant restaurant = order.getRestaurant();
+        if (restaurant.getCapacityPolicy() != null) restaurant.getPreparationTime(order, evaluationTime);
 
         DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
         DeliveryInfos infos = deliveryService.askForDelivery();
@@ -79,6 +60,7 @@ public class OrderController {
             System.out.println("The payment was refused, the order is not completed.");
             return;
         }
+        if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
         System.out.println("The order is completed.");
         getOrderSaver().saveOrder(order, infos, userProfile);
         deliveryService.completeDelivery(infos);

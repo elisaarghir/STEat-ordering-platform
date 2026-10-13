@@ -9,6 +9,7 @@ import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -88,7 +89,7 @@ public class TrackOrderDeliveryStepdefs {
     }
 
     private void order(int amount, String dishName) {
-        OrderController.Order order = orderController.createOrder(user, restaurant);
+        Order order = orderController.createOrder(user, restaurant);
         order.addDish(new Dish(dishName, 12, dishName + " description"), amount);
         orderController.processOrder(user, order);
     }

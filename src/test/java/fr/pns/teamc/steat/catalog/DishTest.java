@@ -53,6 +53,23 @@ class DishTest {
         assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", -1, "Tomato, mozzarella, basil"));
     }
 
+    @Test
+    void testDishKeepsItsPreparationTime() {
+        Dish dish = new Dish("Margherita", 12, "Tomato, mozzarella, basil", 15);
+
+        assertEquals(15, dish.preparationTime());
+    }
+
+    @Test
+    void testDishWithZeroPreparationTimeIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", 12, "Tomato, mozzarella, basil", 0));
+    }
+
+    @Test
+    void testDishWithNegativePreparationTimeIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Dish("Margherita", 12, "Tomato, mozzarella, basil", -1));
+    }
+
     // AI3 – a dish keeps the category it was created with
     @Test
     void testDishKeepsItsCategory() {

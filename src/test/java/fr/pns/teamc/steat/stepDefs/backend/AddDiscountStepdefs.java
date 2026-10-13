@@ -6,6 +6,7 @@ import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.user.UserManager;
@@ -28,7 +29,7 @@ public class AddDiscountStepdefs {
     private UserProfile staffProfile;
     private Restaurant uncatalogedRestaurant;
     private Restaurant currentRestaurant;
-    private OrderController.Order order;
+    private Order order;
     private Exception exception;
 
 

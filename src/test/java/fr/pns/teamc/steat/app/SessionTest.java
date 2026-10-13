@@ -6,6 +6,7 @@ import fr.pns.teamc.steat.catalog.RestaurantType;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
@@ -52,7 +53,7 @@ class SessionTest {
         Session session = App.createSession();
 
         assertNotNull(session);
-        assertInstanceOf(OrderController.Order.class, session.order(userProfile,restaurant));
+        assertInstanceOf(Order.class, session.order(userProfile,restaurant));
     }
 
 
@@ -62,7 +63,7 @@ class SessionTest {
     void testCompleteOrderCallsProcessOrder() {
         // TODO: There is a mockito issue
         Session session = App.createSession();
-        OrderController.Order order = session.order(userProfile, restaurant);
+        Order order = session.order(userProfile, restaurant);
 
         session.completeOrder(userProfile, order);
 
@@ -90,7 +91,7 @@ class SessionTest {
     // Session.getRecommendations is delegated to the OrderController
     @Test
     void testGetRecommendationsDelegatesToOrderController() {
-        OrderController.Order order = mock(OrderController.Order.class);
+        Order order = mock(Order.class);
         Dish dish = new Dish("Cola", 3, "Soft drink");
         when(orderController.getRecommendations(order)).thenReturn(java.util.List.of(dish));
 

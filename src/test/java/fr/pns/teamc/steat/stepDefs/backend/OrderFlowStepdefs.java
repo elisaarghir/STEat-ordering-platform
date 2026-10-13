@@ -14,6 +14,7 @@ import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -72,9 +73,9 @@ public class OrderFlowStepdefs {
             }
             receivedAlerts.add(alert);
         });
-        deliveryService.addListener(monitor);
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryEventListener() {
+        deliveryService.addDeliveryListener(monitor);
+        deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addDeliveryListener(new DeliveryEventListener() {
             public void onDeliveryUpdate(DeliveryEvent event) {
                 deliveryUpdates.add(event.status());
             }
@@ -131,7 +132,7 @@ public class OrderFlowStepdefs {
 
     @When("the student validates an empty order")
     public void theStudentValidatesAnEmptyOrder() {
-        OrderController.Order order = orderController.createOrder(student, restaurant);
+        Order order = orderController.createOrder(student, restaurant);
         orderController.processOrder(student, order);
     }
 
@@ -141,7 +142,7 @@ public class OrderFlowStepdefs {
     }
 
     private void order(int amount, String dishName) {
-        OrderController.Order order = orderController.createOrder(student, restaurant);
+        Order order = orderController.createOrder(student, restaurant);
         order.addDish(new Dish(dishName, 10, dishName + " description"), amount);
         orderController.processOrder(student, order);
     }
