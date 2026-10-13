@@ -1,6 +1,11 @@
 package fr.pns.teamc.steat.order;
 
-import fr.pns.teamc.steat.delivery.*;
+import fr.pns.teamc.steat.delivery.DeliveryEvent;
+import fr.pns.teamc.steat.delivery.DeliveryEventListener;
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryStatus;
+import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.ArrayList;
@@ -20,7 +25,7 @@ public class OrderSaver implements DeliveryEventListener {
     }
 
     public void saveOrder(OrderController.Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
-        OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems(), userProfile, DeliveryStatus.PENDING);
+        OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems(), userProfile, order.getRestaurant(), DeliveryStatus.PENDING);
 
         orders.add(orderInfos);
     }

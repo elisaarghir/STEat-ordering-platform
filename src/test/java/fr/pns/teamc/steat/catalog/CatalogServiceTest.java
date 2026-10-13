@@ -42,7 +42,7 @@ class CatalogServiceTest {
     void testGetRestaurantWithNullNameThrows() {
         catalogService.addRestaurant(new Restaurant("PolyPizza", location));
 
-        assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant(null));
+        assertThrows(IllegalArgumentException.class, () -> catalogService.getRestaurant((String) null));
     }
 
     // C5 – only real restaurants can be selected from the catalog
@@ -272,17 +272,40 @@ class CatalogServiceTest {
 
         // Get the list of restaurants from catalog
         List<RestaurantInfos> restaurants = catalog.all().toList();
-        
+
         // Add another restaurant to the service
         catalogService.addRestaurant(new Restaurant("FastPock", location));
-        
+
         // The catalog snapshot should not have changed
         assertEquals(1, restaurants.size());
         assertEquals("PolyPizza", restaurants.get(0).name());
-        
+
         // But the service's catalog should now have 2
         assertEquals(2, catalogService.getCatalog().all().count());
     }
+
+    // R6 – adding a discount to an existing restaurant in the catalog updates its discount
+    @Test
+    void testAddDiscountToExistingRestaurant() {
+        Restaurant restaurant = new Restaurant("PolyPizza", location);
+        catalogService.addRestaurant(restaurant);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
+        catalogService.addDiscount(staff, 20);
+
+        assertEquals(20, restaurant.getDiscount());
+    }
+
+    // R6 – adding a discount to a restaurant not in the catalog throws IllegalArgumentException
+    @Test
+    void testAddDiscountToUnknownRestaurantThrows() {
+        Restaurant unknownRestaurant = new Restaurant("Unknown", location);
+        UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(unknownRestaurant));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> catalogService.addDiscount(staff, 10));
+
+        assertEquals("This restaurant doesn't exist", exception.getMessage());
+    }
+
 
     @Test
     void testRestaurantInfosRecord() {

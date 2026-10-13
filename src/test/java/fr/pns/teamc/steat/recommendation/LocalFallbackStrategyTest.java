@@ -63,7 +63,8 @@ class LocalFallbackStrategyTest {
     }
 
     private Order orderOf(Dish... dishes) {
-        Order order = orderController.createOrder();
+        UserProfile user = userManager.factory().createUser("test", new Location("Nice", "foo", 1));
+        Order order = orderController.createOrder(user, polyPizza);
         for (Dish dish : dishes) {
             order.addDish(dish, 1);
         }
@@ -151,6 +152,7 @@ class LocalFallbackStrategyTest {
     void testEmptyOrderGivesNoSuggestion() {
         saveOrder(alice, margherita, cola);
 
-        assertTrue(strategy.suggest(orderController.createOrder()).isEmpty());
+        UserProfile user = userManager.factory().createUser("test", new Location("Nice", "foo", 1));
+        assertTrue(strategy.suggest(orderController.createOrder(user, polyPizza)).isEmpty());
     }
 }
