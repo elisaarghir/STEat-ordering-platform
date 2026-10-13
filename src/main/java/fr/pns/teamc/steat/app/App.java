@@ -7,6 +7,7 @@ import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
@@ -40,16 +41,15 @@ public class App {
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
+        deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(AppHolder.INSTANCE));
+        deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
 
         SuggestionValidator validator = new SuggestionValidator(catalogService);
         recommendationStrategy = new ResilientRecommendationStrategy(
                 new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
 
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
     }
 
     public OrderController getOrderController(){

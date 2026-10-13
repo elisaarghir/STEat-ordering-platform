@@ -35,7 +35,7 @@ public class MonitorDeliveriesStepdefs {
         random = mock(Random.class);
         deliveryService = new ExternalDeliveryService(random);
         DeliveryMonitor monitor = new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), receivedAlerts::add);
-        deliveryService.addListener(monitor);
+        deliveryService.addDeliveryListener(monitor);
     }
 
     @When("a delivery arrives {int} minutes after the agreed time")

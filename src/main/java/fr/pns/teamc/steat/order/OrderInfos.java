@@ -7,7 +7,11 @@ import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.List;
 
-public record OrderInfos(DeliveryInfos deliveryInfos, List<OrderItem> kart, UserProfile userProfile, Restaurant restaurant, DeliveryStatus deliveryStatus) {
+public record OrderInfos(DeliveryInfos deliveryInfos,
+                         List<OrderItem> kart,
+                         UserProfile userProfile,
+                         Restaurant restaurant,
+                         DeliveryStatus deliveryStatus) {
     public OrderInfos withDeliveryStatus(DeliveryStatus newStatus) {
         return new OrderInfos(deliveryInfos, kart, userProfile,restaurant, newStatus);
     }
