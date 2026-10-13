@@ -68,7 +68,7 @@ class ExternalDeliveryServiceTest {
     void testCompleteDeliverySuccessNotifiesUpdate() {
         ExternalDeliveryService service = serviceWith(0.5, 10);
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addListener(listener);
+        service.addDeliveryListener(listener);
 
         DeliveryEvent event = service.completeDelivery(infos);
 
@@ -81,7 +81,7 @@ class ExternalDeliveryServiceTest {
     void testCompleteDeliveryFailureNotifiesFailure() {
         ExternalDeliveryService service = serviceWith(0.1, 10);
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addListener(listener);
+        service.addDeliveryListener(listener);
 
         DeliveryEvent event = service.completeDelivery(infos);
 
@@ -94,7 +94,7 @@ class ExternalDeliveryServiceTest {
     void testCompleteDeliverySendsInProgressBeforeFinalState() {
         ExternalDeliveryService service = serviceWith(0.5, 5);
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addListener(listener);
+        service.addDeliveryListener(listener);
 
         DeliveryEvent finalEvent = service.completeDelivery(infos);
 
@@ -107,7 +107,7 @@ class ExternalDeliveryServiceTest {
     void testFailedDeliveryIsInProgressFirst() {
         ExternalDeliveryService service = serviceWith(0.1, 5);
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addListener(listener);
+        service.addDeliveryListener(listener);
 
         DeliveryEvent finalEvent = service.completeDelivery(infos);
 
@@ -159,8 +159,8 @@ class ExternalDeliveryServiceTest {
         ExternalDeliveryService service = serviceWith(0.5, 0);
         DeliveryEventListener first = mock(DeliveryEventListener.class);
         DeliveryEventListener second = mock(DeliveryEventListener.class);
-        service.addListener(first);
-        service.addListener(second);
+        service.addDeliveryListener(first);
+        service.addDeliveryListener(second);
 
         DeliveryEvent event = service.completeDelivery(infos);
 
@@ -181,8 +181,8 @@ class ExternalDeliveryServiceTest {
         DeliveryEventListener failing = mock(DeliveryEventListener.class);
         doThrow(new RuntimeException("monitor down")).when(failing).onDeliveryFailure(any());
         DeliveryEventListener other = mock(DeliveryEventListener.class);
-        service.addListener(failing);
-        service.addListener(other);
+        service.addDeliveryListener(failing);
+        service.addDeliveryListener(other);
 
         DeliveryEvent event = assertDoesNotThrow(() -> service.completeDelivery(infos));
 
@@ -193,7 +193,7 @@ class ExternalDeliveryServiceTest {
     void testAskForDeliveryDoesNotNotifyListeners() {
         ExternalDeliveryService service = new ExternalDeliveryService(new Random(42));
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addListener(listener);
+        service.addDeliveryListener(listener);
 
         service.askForDelivery();
 
@@ -204,7 +204,7 @@ class ExternalDeliveryServiceTest {
     void testListenersDoNotChangeAskForDelivery() {
         ExternalDeliveryService withoutListener = new ExternalDeliveryService(new Random(42));
         ExternalDeliveryService withListener = new ExternalDeliveryService(new Random(42));
-        withListener.addListener(mock(DeliveryEventListener.class));
+        withListener.addDeliveryListener(mock(DeliveryEventListener.class));
 
         for (int i = 0; i < 20; i++) {
             assertEquals(withoutListener.askForDelivery(), withListener.askForDelivery());

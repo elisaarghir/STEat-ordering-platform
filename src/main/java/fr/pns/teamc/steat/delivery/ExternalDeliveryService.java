@@ -30,7 +30,8 @@ public class ExternalDeliveryService implements DeliveryService {
     static final int MAX_DELAY_MINUTES = 30;
 
     private final Random random;
-    private final List<DeliveryEventListener> subscribers = new ArrayList<>();
+    private final List<DeliveryEventListener> deliveryEventSubscribers = new ArrayList<>();
+    private final List<BadDeliveryEventListener> badDeliveryEventSubscribers = new ArrayList<>();
     private int nextDeliveryNumber = 1;
 
     public ExternalDeliveryService(Random random) {
@@ -49,9 +50,10 @@ public class ExternalDeliveryService implements DeliveryService {
         return new DeliveryInfos(time, location, deliveryId);
     }
 
-    public void addListener(DeliveryEventListener listener) {
-        subscribers.add(listener);
+    public void addDeliveryListener(DeliveryEventListener listener) {
+        deliveryEventSubscribers.add(listener);
     }
+    public void addBadDeliveryListener(BadDeliveryEventListener listener){badDeliveryEventSubscribers.add(listener);}
 
     public DeliveryEvent completeDelivery(DeliveryInfos infos) {
         notifyListeners(new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS));
@@ -66,11 +68,18 @@ public class ExternalDeliveryService implements DeliveryService {
 
         DeliveryEvent event = new DeliveryEvent(infos, arrivalTime, status);
         notifyListeners(event);
+
+        if (status == DeliveryStatus.FAILED){
+            DeliveryFailureStatus[] statuses = DeliveryFailureStatus.values();
+            DeliveryFailureStatus failureStatus = statuses[random.nextInt(statuses.length)];
+            notifyBadDeliveryListeners(new BadDeliveryEvent(infos, failureStatus));
+        }
+
         return event;
     }
 
     private void notifyListeners(DeliveryEvent event) {
-        for (DeliveryEventListener listener : subscribers) {
+        for (DeliveryEventListener listener : deliveryEventSubscribers) {
             try {
                 if (event.status() == DeliveryStatus.FAILED) {
                     listener.onDeliveryFailure(event);
@@ -81,5 +90,10 @@ public class ExternalDeliveryService implements DeliveryService {
                 LOGGER.log(Level.WARNING, "A listener failed: {0}", e.getMessage());
             }
         }
+    }
+
+    private void notifyBadDeliveryListeners(BadDeliveryEvent event){
+        badDeliveryEventSubscribers
+                .forEach(l -> {l.onBadDelivery(event);});
     }
 }

@@ -54,8 +54,8 @@ public class TrackOrderDeliveryStepdefs {
         when(app.getPaymentService()).thenReturn(paymentService);
 
         orderController = new OrderController(app);
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryEventListener() {
+        deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addDeliveryListener(new DeliveryEventListener() {
             public void onDeliveryUpdate(DeliveryEvent event) {
                 reportedStatuses.add(event.status());
             }

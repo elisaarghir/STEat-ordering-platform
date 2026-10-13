@@ -10,6 +10,7 @@ import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.ExternalAIServiceClient;
@@ -57,7 +58,8 @@ public class RecommendationStepdefs {
     public RecommendationStepdefs() {
         App app = mock(App.class);
         when(app.getDeliveryService()).thenReturn(new ExternalDeliveryService());
-        PaymentService acceptingPayment = () -> true;
+        PaymentService acceptingPayment = mock(ExternalPaymentService.class);
+        when(acceptingPayment.requestPayment()).thenReturn(true);
         when(app.getPaymentService()).thenReturn(acceptingPayment);
         orderController = new OrderController(app);
 
