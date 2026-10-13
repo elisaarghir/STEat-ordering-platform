@@ -4,7 +4,7 @@ import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.DishCategory;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.OrderController;
-import fr.pns.teamc.steat.order.OrderController.Order;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;

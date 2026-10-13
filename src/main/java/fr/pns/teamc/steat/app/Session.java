@@ -4,6 +4,7 @@ import fr.pns.teamc.steat.catalog.Catalog;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
@@ -22,15 +23,15 @@ public class Session {
         APP_INSTANCE = appInstance;
     }
 
-    public OrderController.Order order(UserProfile userProfile, Restaurant restaurant){
+    public Order order(UserProfile userProfile, Restaurant restaurant){
         return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
     }
 
-    public void completeOrder(UserProfile userProfile, OrderController.Order order){
+    public void completeOrder(UserProfile userProfile, Order order){
         APP_INSTANCE.getOrderController().processOrder(userProfile, order);
     }
 
-    public List<Dish> getRecommendations(OrderController.Order order){
+    public List<Dish> getRecommendations(Order order){
         return APP_INSTANCE.getOrderController().getRecommendations(order);
     }
 

@@ -1,16 +1,31 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
+import fr.pns.teamc.steat.order.Order;
+import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Modifier;
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class RestaurantTest {
 
@@ -165,5 +180,159 @@ class RestaurantTest {
         assertEquals(10, restaurant.getTotalDiscount(100));
         assertEquals(10, restaurant.getTotalDiscount(9999));
         // Only at 10000 would it trigger, but amount is 0 anyway
+    }
+
+    @Test
+    void testRestaurantExposesItsOpeningSchedule() {
+        assertNotNull(restaurant.getOpeningSchedule());
+    }
+
+    @Test
+    void testRestaurantUsesConfiguredOpeningHours() {
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
+
+        assertTrue(restaurant.isOpenAt(LocalDateTime.of(2026, 10, 12, 13, 0)));
+    }
+
+    @Test
+    void testRestaurantReturnsNextOpeningDateTime() {
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
+
+        assertEquals(LocalDateTime.of(2026, 10, 12, 12, 0), restaurant.getNextOpeningDateTime(LocalDateTime.of(2026, 10, 12, 10, 0)));
+    }
+
+    @Test
+    void testRestaurantPreparationScheduleIsInitiallyEmpty() {
+        assertTrue(restaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testRestaurantStoresPreparationInCookSchedule() {
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
+        Order order = new Order(restaurant);
+        order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 1);
+        OrderItem orderItem = order.getOrderItems().getFirst();
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 20));
+
+        restaurant.addPreparation(0, timeSlot, orderItem);
+
+        assertEquals(orderItem, restaurant.getPreparationSchedule().getCookSchedule(0).get(timeSlot));
+    }
+
+    @Test
+    void testOpeningPeriodsCanHaveDifferentNumbersOfCooks() {
+        OpeningHours lunch = new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2);
+        OpeningHours dinner = new OpeningHours(LocalTime.of(19, 0), LocalTime.of(22, 0), 4);
+
+        restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(lunch, dinner));
+
+        assertEquals(2, restaurant.getOpeningSchedule().getOpeningHours(DayOfWeek.MONDAY).get(0).numberOfCooks());
+        assertEquals(4, restaurant.getOpeningSchedule().getOpeningHours(DayOfWeek.MONDAY).get(1).numberOfCooks());
+        assertEquals(4, restaurant.getPreparationSchedule().getNumberOfCooks());
+    }
+
+    @Test
+    void testRestaurantStoresOrderInFixedSlotWithoutAssigningCook() {
+        Order order = new Order(restaurant);
+        order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 2);
+        TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 30));
+
+        restaurant.addOrderToFixedSlot(timeSlot, order);
+
+        assertEquals(2, restaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
+        assertEquals(0, restaurant.getPreparationSchedule().getNumberOfCooks());
+    }
+
+    @Test
+    void testRestaurantUsesConfiguredCapacityPolicy() {
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        Order order = new Order(restaurant);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
+        LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
+        when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
+        restaurant.setCapacityPolicy(capacityPolicy);
+
+        assertSame(capacityPolicy, restaurant.getCapacityPolicy());
+        assertEquals(preparationTime, restaurant.getPreparationTime(order, evaluationTime));
+        verify(capacityPolicy).getPreparationTime(order, restaurant, evaluationTime);
+    }
+
+    @Test
+    void testRestaurantCapacityPolicyCanBeReplaced() {
+        CapacityPolicy firstPolicy = mock(CapacityPolicy.class);
+        CapacityPolicy secondPolicy = mock(CapacityPolicy.class);
+        Order order = new Order(restaurant);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
+        LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 13, 0);
+        when(secondPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
+        restaurant.setCapacityPolicy(firstPolicy);
+        restaurant.setCapacityPolicy(secondPolicy);
+
+        assertSame(secondPolicy, restaurant.getCapacityPolicy());
+        assertEquals(preparationTime, restaurant.getPreparationTime(order, evaluationTime));
+        verifyNoInteractions(firstPolicy);
+        verify(secondPolicy).getPreparationTime(order, restaurant, evaluationTime);
+    }
+
+    @Test
+    void testCalculatingPreparationTimeDoesNotModifyPreparationSchedule() {
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        Order order = new Order(restaurant);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
+        when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(LocalDateTime.of(2026, 10, 12, 12, 30));
+        restaurant.setCapacityPolicy(capacityPolicy);
+
+        restaurant.getPreparationTime(order, evaluationTime);
+
+        assertTrue(restaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testRestaurantDelegatesPreparationReservationToConfiguredPolicy() {
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        Order order = new Order(restaurant);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
+        LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
+        when(capacityPolicy.reservePreparation(order, restaurant, evaluationTime)).thenReturn(preparationTime);
+        restaurant.setCapacityPolicy(capacityPolicy);
+
+        assertEquals(preparationTime, restaurant.reservePreparation(order, evaluationTime));
+        verify(capacityPolicy).reservePreparation(order, restaurant, evaluationTime);
+    }
+
+    @Test
+    void testRestaurantRejectsOrderFromAnotherRestaurant() {
+        Restaurant anotherRestaurant = new Restaurant("FastPock", RestaurantType.FASTFOOD, new Location("Nice", "Avenue Valrose", 28));
+        Order order = new Order(anotherRestaurant);
+        restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
+
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
+        assertThrows(IllegalArgumentException.class, () -> restaurant.reservePreparation(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
+    }
+
+    @Test
+    void testNullCapacityPolicyIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> restaurant.setCapacityPolicy(null));
+    }
+
+    @Test
+    void testPreparationTimeRequiresConfiguredCapacityPolicy() {
+        Order order = new Order(restaurant);
+
+        assertThrows(IllegalStateException.class, () -> restaurant.getPreparationTime(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
+    }
+
+    @Test
+    void testNullOrderPreparationTimeIsRejected() {
+        restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
+
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(null, LocalDateTime.of(2026, 10, 12, 12, 0)));
+    }
+
+    @Test
+    void testNullEvaluationTimeIsRejected() {
+        restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
+
+        assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(new Order(restaurant), null));
     }
 }

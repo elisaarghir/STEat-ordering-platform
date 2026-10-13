@@ -24,7 +24,7 @@ public class OrderSaver implements DeliveryEventListener {
         return orders.stream().filter(o -> o.userProfile().equals(userProfile));
     }
 
-    public void saveOrder(OrderController.Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
+    public void saveOrder(Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
         OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems(), userProfile, order.getRestaurant(), DeliveryStatus.PENDING);
 
         orders.add(orderInfos);

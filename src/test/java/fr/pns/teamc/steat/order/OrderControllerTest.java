@@ -1,6 +1,11 @@
 package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.app.App;
+import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
+import fr.pns.teamc.steat.capacityPolicy.FixedSlotCapacityPolicy;
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
+import fr.pns.teamc.steat.capacityPolicy.WorkloadCapacityPolicy;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantType;
@@ -9,7 +14,6 @@ import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
-import fr.pns.teamc.steat.order.OrderController.Order;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -23,8 +27,12 @@ import org.mockito.Mockito;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -623,5 +631,84 @@ class OrderControllerTest {
 
         assertEquals(List.of(calzone), controller.getRecommendations(order));
         verify(strategy).suggest(order);
+    }
+
+    @Test
+    void testSuccessfulOrderReservesFixedSlotCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        TimeSlot timeSlot = new TimeSlot(evaluationTime, evaluationTime.plusMinutes(30));
+        Restaurant fixedSlotRestaurant = restaurantWithPolicy(new FixedSlotCapacityPolicy(Map.of(timeSlot, 3)));
+        OrderController controller = new OrderController(appWithPaymentResult(true));
+        Order order = controller.createOrder(userProfile, fixedSlotRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(userProfile, order, evaluationTime);
+
+        assertEquals(timeSlot.endTime(), order.getPreparationTime());
+        assertEquals(2, fixedSlotRestaurant.getPreparationSchedule().countDishesInFixedSlot(timeSlot));
+    }
+
+    @Test
+    void testSuccessfulOrderReservesWorkloadCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        Restaurant workloadRestaurant = restaurantWithPolicy(new WorkloadCapacityPolicy());
+        OrderController controller = new OrderController(appWithPaymentResult(true));
+        Order order = controller.createOrder(userProfile, workloadRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(userProfile, order, evaluationTime);
+
+        assertEquals(evaluationTime.plusMinutes(1), order.getPreparationTime());
+        assertEquals(2, workloadRestaurant.getPreparationSchedule().getScheduledUnitCount(order.getOrderItems().getFirst()));
+        assertEquals(1, workloadRestaurant.getPreparationSchedule().getCookSchedule(1).size());
+    }
+
+    @Test
+    void testFailedPaymentDoesNotReserveCapacity() {
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        TimeSlot timeSlot = new TimeSlot(evaluationTime, evaluationTime.plusMinutes(30));
+        Restaurant fixedSlotRestaurant = restaurantWithPolicy(new FixedSlotCapacityPolicy(Map.of(timeSlot, 3)));
+        OrderController controller = new OrderController(appWithPaymentResult(false));
+        Order order = controller.createOrder(userProfile, fixedSlotRestaurant);
+        order.addDish(margherita, 2);
+
+        controller.processOrder(userProfile, order, evaluationTime);
+
+        assertNull(order.getPreparationTime());
+        assertTrue(fixedSlotRestaurant.getPreparationSchedule().isEmpty());
+    }
+
+    @Test
+    void testFailedPaymentCalculatesCapacityWithoutReservingIt() {
+        App app = appWithPaymentResult(false);
+        OrderController controller = new OrderController(app);
+        Restaurant restaurant = mock(Restaurant.class);
+        Order order = controller.createOrder(userProfile, restaurant);
+        LocalDateTime evaluationTime = LocalDate.of(2026, 10, 12).atTime(12, 0);
+        order.addDish(margherita, 1);
+        when(restaurant.getCapacityPolicy()).thenReturn(mock(CapacityPolicy.class));
+
+        controller.processOrder(userProfile, order, evaluationTime);
+
+        verify(restaurant).getPreparationTime(order, evaluationTime);
+        verify(restaurant, never()).reservePreparation(any(Order.class), any(LocalDateTime.class));
+        assertNull(order.getPreparationTime());
+    }
+
+    private Restaurant restaurantWithPolicy(CapacityPolicy capacityPolicy) {
+        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Biot", "Route des Colles", 930));
+        configuredRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
+        configuredRestaurant.setCapacityPolicy(capacityPolicy);
+        return configuredRestaurant;
+    }
+
+    private App appWithPaymentResult(boolean paymentResult) {
+        App app = mock(App.class);
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        PaymentService paymentService = mock(PaymentService.class);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        when(app.getPaymentService()).thenReturn(paymentService);
+        when(paymentService.requestPayment()).thenReturn(paymentResult);
+        return app;
     }
 }
