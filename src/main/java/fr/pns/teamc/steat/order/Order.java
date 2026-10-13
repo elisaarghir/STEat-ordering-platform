@@ -11,11 +11,18 @@ public class Order {
 
     private final List<OrderItem> items = new ArrayList<>();
     private final Restaurant restaurant;
+    private final int previousOrderSameRestaurant;
     private LocalDateTime preparationTime;
 
     public Order(Restaurant restaurant) {
+        this(0, restaurant);
+    }
+
+    Order(int previousOrderSameRestaurant, Restaurant restaurant) {
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
+        if (previousOrderSameRestaurant < 0) throw new IllegalArgumentException("Previous order count cannot be negative");
         this.restaurant = restaurant;
+        this.previousOrderSameRestaurant = previousOrderSameRestaurant;
     }
 
     public void addDish(Dish dish, int amount) {
@@ -28,6 +35,10 @@ public class Order {
 
     public Restaurant getRestaurant() {
         return restaurant;
+    }
+
+    int getPreviousOrderSameRestaurant() {
+        return previousOrderSameRestaurant;
     }
 
     public LocalDateTime getPreparationTime() {

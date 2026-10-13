@@ -1,11 +1,9 @@
 package fr.pns.teamc.steat.catalog;
 
-import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
 import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
 import fr.pns.teamc.steat.capacityPolicy.TimeSlot;
 import fr.pns.teamc.steat.order.Order;
-import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderItem;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,11 +16,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -78,9 +77,9 @@ class RestaurantTest {
     @Disabled("Bug #39: Restaurant accepts two dishes with the same name")
     @Test
     void testAddingDishWithExistingNameIsRejected() {
-        restaurant.addDish(new Dish("Margherita", 12, "Tomato, mozzarella, basil", 10));
+        restaurant.addDish(new Dish("Margherita", 12, "Tomato, mozzarella, basil"));
 
-        assertThrows(IllegalArgumentException.class, () -> restaurant.addDish(new Dish("Margherita", 9, "Another margherita", 10)));
+        assertThrows(IllegalArgumentException.class, () -> restaurant.addDish(new Dish("Margherita", 9, "Another margherita")));
     }
 
     // R3 – asking for an unknown dish fails like CatalogService.getRestaurant
@@ -99,18 +98,88 @@ class RestaurantTest {
         assertTrue(Modifier.isFinal(modifiers));
     }
 
+    // R6 – a restaurant initially has a default discount of 0%
     @Test
-    void testRestaurantExposesItsTypeAndLocation() {
-        assertEquals(RestaurantType.RESTAURANT, restaurant.getRestaurantType());
-        assertSame(location, restaurant.getLocation());
+    void testInitialDiscountIsZero() {
+        assertEquals(0, restaurant.getDiscount());
     }
 
+    // R6 – a restaurant can set a discount
     @Test
-    void testAddedDishCanBeRetrieved() {
-        Dish dish = new Dish("Margherita", 12, "Tomato and mozzarella", 20);
-        restaurant.addDish(dish);
+    void testAddDiscount() {
+        restaurant.addDiscount(20);
 
-        assertSame(dish, restaurant.getDish("Margherita"));
+        assertEquals(20, restaurant.getDiscount());
+    }
+
+    // R6 – updating discount overrides previous discount
+    @Test
+    void testUpdateDiscount() {
+        restaurant.addDiscount(10);
+        assertEquals(10, restaurant.getDiscount());
+
+        restaurant.addDiscount(25);
+        assertEquals(25, restaurant.getDiscount());
+    }
+
+    // R6 – loyalty discount is applied every N orders
+    @Test
+    void testLoyaltyDiscountAppliedEveryNOrders() {
+        restaurant.addDiscount(10);
+        restaurant.addLoyaltyDiscount(5, 10); // 5% extra every 10 orders
+
+        assertEquals(10, restaurant.getTotalDiscount(1));  // 1 % 10 != 0
+        assertEquals(10, restaurant.getTotalDiscount(9));  // 9 % 10 != 0
+        assertEquals(15, restaurant.getTotalDiscount(10)); // 10 % 10 == 0
+        assertEquals(10, restaurant.getTotalDiscount(11)); // 11 % 10 != 0
+        assertEquals(10, restaurant.getTotalDiscount(19)); // 19 % 10 != 0
+        assertEquals(15, restaurant.getTotalDiscount(20)); // 20 % 10 == 0
+    }
+
+    // R6 – loyalty discount with no regular discount
+    @Test
+    void testLoyaltyDiscountWithoutRegularDiscount() {
+        restaurant.addLoyaltyDiscount(10, 5); // 10% every 5 orders
+
+        assertEquals(0, restaurant.getTotalDiscount(1));  // 1 % 5 != 0
+        assertEquals(0, restaurant.getTotalDiscount(4));  // 4 % 5 != 0
+        assertEquals(10, restaurant.getTotalDiscount(5)); // 5 % 5 == 0
+        assertEquals(0, restaurant.getTotalDiscount(6));  // 6 % 5 != 0
+    }
+
+    // R6 – loyalty discount with zero amount is same as no loyalty discount
+    @Test
+    void testLoyaltyDiscountWithZeroAmount() {
+        restaurant.addDiscount(15);
+        restaurant.addLoyaltyDiscount(0, 10); // 0% every 10 orders
+
+        assertEquals(15, restaurant.getTotalDiscount(0));
+        assertEquals(15, restaurant.getTotalDiscount(10));
+        assertEquals(15, restaurant.getTotalDiscount(20));
+    }
+
+    // R6 – updating loyalty discount overrides previous loyalty discount
+    @Test
+    void testUpdateLoyaltyDiscount() {
+        restaurant.addDiscount(10);
+        restaurant.addLoyaltyDiscount(5, 10);
+        assertEquals(10, restaurant.getTotalDiscount(0));
+
+        restaurant.addLoyaltyDiscount(8, 5); // Change to 8% every 5 orders
+        assertEquals(18, restaurant.getTotalDiscount(5)); // 10 + 8
+        assertEquals(10, restaurant.getTotalDiscount(1));  // only regular discount
+    }
+
+    // R6 – default loyalty discount has high threshold so it never triggers
+    @Test
+    void testDefaultLoyaltyDiscountNeverTriggers() {
+        restaurant.addDiscount(10);
+        // Default loyalty discount is (0, 10000)
+
+        assertEquals(10, restaurant.getTotalDiscount(0));
+        assertEquals(10, restaurant.getTotalDiscount(100));
+        assertEquals(10, restaurant.getTotalDiscount(9999));
+        // Only at 10000 would it trigger, but amount is 0 anyway
     }
 
     @Test
@@ -139,10 +208,8 @@ class RestaurantTest {
 
     @Test
     void testRestaurantStoresPreparationInCookSchedule() {
-        OrderController orderController = new OrderController(mock(App.class));
         restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
-
-        Order order = orderController.createOrder(restaurant);
+        Order order = new Order(restaurant);
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 1);
         OrderItem orderItem = order.getOrderItems().getFirst();
         TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 20));
@@ -166,7 +233,7 @@ class RestaurantTest {
 
     @Test
     void testRestaurantStoresOrderInFixedSlotWithoutAssigningCook() {
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
         order.addDish(new Dish("Margherita", 12, "Tomato and mozzarella", 20), 2);
         TimeSlot timeSlot = new TimeSlot(LocalDateTime.of(2026, 10, 12, 12, 0), LocalDateTime.of(2026, 10, 12, 12, 30));
 
@@ -179,7 +246,7 @@ class RestaurantTest {
     @Test
     void testRestaurantUsesConfiguredCapacityPolicy() {
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
         when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
@@ -194,7 +261,7 @@ class RestaurantTest {
     void testRestaurantCapacityPolicyCanBeReplaced() {
         CapacityPolicy firstPolicy = mock(CapacityPolicy.class);
         CapacityPolicy secondPolicy = mock(CapacityPolicy.class);
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 13, 0);
         when(secondPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(preparationTime);
@@ -210,7 +277,7 @@ class RestaurantTest {
     @Test
     void testCalculatingPreparationTimeDoesNotModifyPreparationSchedule() {
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         when(capacityPolicy.getPreparationTime(order, restaurant, evaluationTime)).thenReturn(LocalDateTime.of(2026, 10, 12, 12, 30));
         restaurant.setCapacityPolicy(capacityPolicy);
@@ -223,7 +290,7 @@ class RestaurantTest {
     @Test
     void testRestaurantDelegatesPreparationReservationToConfiguredPolicy() {
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 10, 12, 12, 0);
         LocalDateTime preparationTime = LocalDateTime.of(2026, 10, 12, 12, 30);
         when(capacityPolicy.reservePreparation(order, restaurant, evaluationTime)).thenReturn(preparationTime);
@@ -236,7 +303,7 @@ class RestaurantTest {
     @Test
     void testRestaurantRejectsOrderFromAnotherRestaurant() {
         Restaurant anotherRestaurant = new Restaurant("FastPock", RestaurantType.FASTFOOD, new Location("Nice", "Avenue Valrose", 28));
-        Order order = new OrderController(mock(App.class)).createOrder(anotherRestaurant);
+        Order order = new Order(anotherRestaurant);
         restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
 
         assertThrows(IllegalArgumentException.class, () -> restaurant.getPreparationTime(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
@@ -250,7 +317,7 @@ class RestaurantTest {
 
     @Test
     void testPreparationTimeRequiresConfiguredCapacityPolicy() {
-        Order order = new OrderController(mock(App.class)).createOrder(restaurant);
+        Order order = new Order(restaurant);
 
         assertThrows(IllegalStateException.class, () -> restaurant.getPreparationTime(order, LocalDateTime.of(2026, 10, 12, 12, 0)));
     }

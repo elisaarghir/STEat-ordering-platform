@@ -1,8 +1,19 @@
 package fr.pns.teamc.steat.app;
 
+import fr.pns.teamc.steat.catalog.Catalog;
+import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.catalog.RestaurantInfos;
 import fr.pns.teamc.steat.order.Order;
+import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.OrderInfos;
+import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.user.UserFactory;
+import fr.pns.teamc.steat.user.UserManager;
+import fr.pns.teamc.steat.user.UserProfile;
 
+import java.util.UUID;
+import java.util.List;
 import java.util.stream.Stream;
 
 public class Session {
@@ -12,15 +23,51 @@ public class Session {
         APP_INSTANCE = appInstance;
     }
 
-    public Order order(Restaurant restaurant) {
-        return APP_INSTANCE.getOrderController().createOrder(restaurant);
+    public Order order(UserProfile userProfile, Restaurant restaurant){
+        return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
     }
 
-    public void completeOrder(Order order) {
-        APP_INSTANCE.getOrderController().processOrder(order);
+    public void completeOrder(UserProfile userProfile, Order order){
+        APP_INSTANCE.getOrderController().processOrder(userProfile, order);
     }
 
-    public Stream<Restaurant> getCatalog() {
-        return APP_INSTANCE.getCatalogService().getRestaurants();
+    public List<Dish> getRecommendations(Order order){
+        return APP_INSTANCE.getOrderController().getRecommendations(order);
+    }
+
+    public UserProfile register(String name, Location location) {
+        return APP_INSTANCE.getUserManager().factory().createUser(name, location);
+    }
+
+    public UserProfile registerStaff(String name, Location location, RestaurantInfos restaurantInfos) {
+        return APP_INSTANCE.getUserManager().factory().createStaff(name, location, restaurantInfos);
+    }
+
+    public Stream<OrderInfos> getPreviousOrders(UserProfile userProfile){
+        return APP_INSTANCE.getOrderController().getOrderSaver().getOrders(userProfile);
+    }
+
+    public Catalog getCatalog() {
+        return APP_INSTANCE.getCatalogService().getCatalog();
+    }
+
+    public Restaurant getRestaurant(UUID id) {
+        return APP_INSTANCE.getCatalogService().getRestaurant(id);
+    }
+
+    public Restaurant getRestaurant(String name) {
+        return APP_INSTANCE.getCatalogService().getRestaurant(name);
+    }
+
+    public void addDish(UserProfile staff, Dish dish) {
+        APP_INSTANCE.getCatalogService().addDish(staff, dish);
+    }
+
+    public void updateDish(UserProfile staff, String dishName, Dish updatedDish) {
+        APP_INSTANCE.getCatalogService().updateDish(staff, dishName, updatedDish);
+    }
+
+    public void removeDish(UserProfile staff, String dishName) {
+        APP_INSTANCE.getCatalogService().removeDish(staff, dishName);
     }
 }

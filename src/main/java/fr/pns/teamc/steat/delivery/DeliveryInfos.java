@@ -4,6 +4,6 @@ import fr.pns.teamc.steat.other.Location;
 
 import java.time.LocalTime;
 
-public record DeliveryInfos(LocalTime time, Location location) {
+public record DeliveryInfos(LocalTime time, Location location, String deliveryId) {
 
 }

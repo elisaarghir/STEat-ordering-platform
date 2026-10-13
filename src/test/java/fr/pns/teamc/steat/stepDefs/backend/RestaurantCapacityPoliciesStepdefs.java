@@ -13,6 +13,7 @@ import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.user.UserProfile;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -190,10 +191,11 @@ public class RestaurantCapacityPoliciesStepdefs {
         App app = mock(App.class);
         DeliveryService deliveryService = mock(DeliveryService.class);
         PaymentService paymentService = mock(PaymentService.class);
+        UserProfile userProfile = mock(UserProfile.class);
         when(app.getDeliveryService()).thenReturn(deliveryService);
         when(app.getPaymentService()).thenReturn(paymentService);
         when(paymentService.requestPayment()).thenReturn(paymentAccepted);
-        new OrderController(app).processOrder(order, dateTime(evaluationTime));
+        new OrderController(app).processOrder(userProfile, order, dateTime(evaluationTime));
     }
 
     private Restaurant restaurant(String restaurantName) {

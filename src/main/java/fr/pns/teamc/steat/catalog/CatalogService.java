@@ -1,29 +1,109 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.user.UserProfile;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 public class CatalogService {
 
-    private final List<Restaurant> restaurants = new ArrayList<>();
+    private final Map<UUID, Restaurant> restaurants = new HashMap<>();
+    private Catalog catalog;
 
     public void addRestaurant(Restaurant restaurant) {
-        restaurants.add(restaurant);
+        restaurants.put(restaurant.getId(), restaurant);
+        updateCatalog();
+    }
+
+    public Restaurant getRestaurant(UUID id) {
+        Restaurant restaurant = restaurants.get(id);
+        if (restaurant == null) {
+            throw new IllegalArgumentException("Unknown restaurant with id: " + id);
+        }
+        return restaurant;
     }
 
     public Restaurant getRestaurant(String name) {
-        return restaurants.stream()
+        return restaurants.values().stream()
                 .filter(restaurant -> restaurant.getName().equals(name))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unknown restaurant: " + name));
     }
 
-    public void addDish(String restaurantName, Dish dish) {
-        getRestaurant(restaurantName).addDish(dish);
+    public Catalog getCatalog(){
+        return this.catalog;
+    }
+
+    public void addDish(UserProfile staff, Dish dish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.id());
+        restaurant.addDish(dish);
+        updateCatalog();
+    }
+
+    public void updateDish(UserProfile staff, String dishName, Dish updatedDish) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can update dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.id());
+        if (restaurant.getDish(dishName) == null) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
+        restaurant.removeDish(dishName);
+        restaurant.addDish(updatedDish);
+        updateCatalog();
+    }
+
+    public void removeDish(UserProfile staff, String dishName) {
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can remove dishes");
+        }
+        Restaurant restaurant = getRestaurant(infos.id());
+        if (!restaurant.removeDish(dishName)) {
+            throw new IllegalArgumentException("Dish not found: " + dishName);
+        }
+        updateCatalog();
     }
 
     public Stream<Restaurant> getRestaurants() {
-        return restaurants.stream();
+        return restaurants.values().stream();
+    }
+
+    private void updateCatalog(){
+        this.catalog = new Catalog(restaurants.values().stream().map(RestaurantInfos::from));
+    }
+
+
+    public void addDiscount(UserProfile staff, int amount){
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add a discount dishes");
+        }
+        Restaurant restaurant = restaurants.get(infos.id());
+        if (restaurant == null) {
+            throw new IllegalArgumentException("This restaurant doesn't exist");
+        }
+        restaurant.addDiscount(amount);
+    }
+
+    public void addLoyaltyDiscount(UserProfile staff, int amount, int nbPreviousOrder){
+        RestaurantInfos infos = staff.restaurantInfos();
+        if (infos == null) {
+            throw new SecurityException("Only restaurant staff can add a discount dishes");
+        }
+        Restaurant restaurant = restaurants.get(infos.id());
+        if (restaurant == null) {
+            throw new IllegalArgumentException("This restaurant doesn't exist");
+        }
+        restaurant.addLoyaltyDiscount(amount,nbPreviousOrder);
     }
 }

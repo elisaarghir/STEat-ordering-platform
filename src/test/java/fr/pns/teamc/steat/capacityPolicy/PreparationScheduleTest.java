@@ -1,10 +1,8 @@
 package fr.pns.teamc.steat.capacityPolicy;
 
-import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.order.Order;
-import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,16 +27,15 @@ class PreparationScheduleTest {
     @BeforeEach
     void setUp() {
         schedule = new PreparationSchedule(2);
-        OrderController orderController = new OrderController(mock(App.class));
         Restaurant restaurant = mock(Restaurant.class);
 
-        firstOrder = orderController.createOrder(restaurant);
+        firstOrder = new Order(restaurant);
         firstOrder.addDish(new Dish("Pizza", 12, "", 20), 2);
         firstOrder.addDish(new Dish("Burger", 10, "", 30), 1);
         pizza = firstOrder.getOrderItems().get(0);
         burger = firstOrder.getOrderItems().get(1);
 
-        secondOrder = orderController.createOrder(restaurant);
+        secondOrder = new Order(restaurant);
         secondOrder.addDish(new Dish("Salad", 8, "", 10), 1);
         salad = secondOrder.getOrderItems().getFirst();
 
@@ -202,7 +199,7 @@ class PreparationScheduleTest {
 
     @Test
     void testEmptyOrderCannotBeAddedToFixedSlot() {
-        Order emptyOrder = new OrderController(mock(App.class)).createOrder(firstOrder.getRestaurant());
+        Order emptyOrder = new Order(firstOrder.getRestaurant());
 
         assertThrows(IllegalArgumentException.class, () -> schedule.addOrderToFixedSlot(slot(0, 30), emptyOrder));
     }
