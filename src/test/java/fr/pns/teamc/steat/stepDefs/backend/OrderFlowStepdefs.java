@@ -73,9 +73,9 @@ public class OrderFlowStepdefs {
             }
             receivedAlerts.add(alert);
         });
-        deliveryService.addListener(monitor);
-        deliveryService.addListener(orderController.getOrderSaver());
-        deliveryService.addListener(new DeliveryEventListener() {
+        deliveryService.addDeliveryListener(monitor);
+        deliveryService.addDeliveryListener(orderController.getOrderSaver());
+        deliveryService.addDeliveryListener(new DeliveryEventListener() {
             public void onDeliveryUpdate(DeliveryEvent event) {
                 deliveryUpdates.add(event.status());
             }
