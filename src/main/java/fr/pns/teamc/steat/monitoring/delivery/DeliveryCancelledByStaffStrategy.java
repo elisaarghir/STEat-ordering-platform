@@ -6,5 +6,6 @@ public class DeliveryCancelledByStaffStrategy implements BadDeliveryStrategy{
     @Override
     public void apply(App app) {
         System.out.println("You'll be fully refunded.");
+        app.getPaymentService().askForRefund();
     }
 }

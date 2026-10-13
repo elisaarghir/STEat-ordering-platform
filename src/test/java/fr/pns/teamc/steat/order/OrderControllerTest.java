@@ -269,7 +269,7 @@ class OrderControllerTest {
 
         controller.processOrder(userProfile, order);
 
-        verify(random).nextInt(4);
+        verify(random, times(2)).nextInt(4);
         verify(random).nextInt(3);
         verify(deliveryService).askForDelivery();
         DeliveryInfos infos = deliveryService.askForDelivery();

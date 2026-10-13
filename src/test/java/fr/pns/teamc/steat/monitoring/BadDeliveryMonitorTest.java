@@ -6,6 +6,7 @@ import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,10 +26,14 @@ class BadDeliveryMonitorTest {
     private BadDeliveryEvent eventMock;
 
     private BadDeliveryMonitor badDeliveryMonitor;
+    private ExternalPaymentService paymentService;
 
     @BeforeEach
     void setUp() {
         appMock = Mockito.mock(App.class);
+
+        paymentService = new ExternalPaymentService();
+        when(appMock.getPaymentService()).thenReturn(paymentService);
         badDeliveryMonitor = new BadDeliveryMonitor(appMock);
         eventMock = Mockito.mock(BadDeliveryEvent.class);
     }

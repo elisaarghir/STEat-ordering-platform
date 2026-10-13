@@ -14,4 +14,7 @@ public class ExternalPaymentService implements PaymentService {
     public boolean requestPayment() {
         return random.nextBoolean();
     }
+    public boolean askForRefund() {
+        return random.nextBoolean();
+    }
 }
