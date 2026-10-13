@@ -26,11 +26,6 @@ public class AppRunner {
     }
 
     public void run(){
-        Catalog catalog = session.getCatalog();
-        System.out.println("AppRunner -- Running");
-        UserProfile user = session.register("Phillipe Colet",new Location("Nice", "boulevard Carnot", 25));
-        Restaurant restaurant = session.getRestaurant(catalog.byName("Le Gourmet").findFirst().orElseThrow().id());
-        session.order(user, restaurant);
 
     }
 }

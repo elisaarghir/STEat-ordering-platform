@@ -1,3 +1,5 @@
+package fr.pns.teamc.steat;
+
 import fr.pns.teamc.steat.app.AppRunner;
 
 public class Main {

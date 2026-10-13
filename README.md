@@ -1,33 +1,29 @@
-# SopiaTech Eats-Team-26-27 #template 
-_Template for classroom SI4-COO_
+# Projet Steat - Team C
 
-> CETTE PAGE DOIT ÊTRE MISE À JOUR POUR CORRESPONDRE À VOTRE PROJET.  
-> C'est seulement un modèle !!
->Vous l'organisez comme bon vous semble, mais en tant que vrai projet : modifiez le titre, etc.
-
-
-## TEAM
-
-Présentez-vous! 
-
-## doc
-Contient vos rapports et les documents relatifs à votre projet.
+## Membres et Rôles
+- Théo HUYNH - Product Owner - R6*
+- Bilel MAHDJOUB - Software Architect - D5*
+- Elisa-Elena ARGHIR  - Quality Assurance A3*
+- Ezedine BARATLI - Ops - AI3*
+- Amine BOUROUINA- External Integration Manager - R5*
 
 
-## .github
-   1. Contient, dans workflows/maven.yml, une version d'un fichier d'actions déclenchées dès que vous poussez du code. 
-Dans cette version initiale, seul un test JUnit 5 est exécuté pour vérifier que tout fonctionne.
-       - Github Actions (voir .github/workflows) pour simplement effectuer une compilation Maven + tests
-  2. Contient sous ISSUE_TEMPLATE, les modèles pour les issues user_story et bug. Vous pouvez le compléter à votre guise.
+## Mise en route locale
+- Lancer les tests : `mvn clean package`
+- Lancer le projet : `mvn compile exec:java`
 
-## src
- - pom.xml :  
-       - Cucumber 7.28 et JUnit 5  
-       - JDK 21   
-       - Etc.  
-   Ce pom.xml sera mis à jour lors de la démonstration, dont les codes vous seront fournis ultérieurement.
+## Architecture
+- `app` (Cœur) : for everything about launching the app.
+- `capacityPolicy` (Extensions) : R5* specification
+- `catalog` : The catalog system
+- `delivery` : the delivery system
+- `monitoring` : The A3* and D5* specification
+- `order`: The order system
+- `other` : miscellaneous record files (like a location)
+- `payment`: The payment system
+- `recommendation` : The AI3* specification
+- `user` : The user system
 
-Lorsque vous passerez en développement, les codes fournis pourront être supprimés.   
-De nouveaux exemples vous seront donnés.   
-Nous les proposons afin de vous permettre de vérifier que vous n'avez pas de problème d'intégration continue.
 
+## Kanban
+- [Accéder au tableau Kanban public](https://github.com/orgs/PNS-Conception/projects/124)
