@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class AddDiscountStepdefs {
     private App app;
-    private final CatalogService catalog = new CatalogService();
+    private final CatalogService catalog = new CatalogService(false);
     private UserManager userManager;
     private OrderController orderController;
     private UserProfile userProfile;

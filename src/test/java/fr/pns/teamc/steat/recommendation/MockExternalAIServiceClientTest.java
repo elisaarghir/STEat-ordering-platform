@@ -45,7 +45,7 @@ class MockExternalAIServiceClientTest {
         Restaurant polyBurger = new Restaurant("PolyBurger", new Location("Nice", "Avenue Valrose", 28));
         polyBurger.addDish(burger);
 
-        catalogService = new CatalogService();
+        catalogService = new CatalogService(false);
         catalogService.addRestaurant(polyPizza);
         catalogService.addRestaurant(polyBurger);
 
@@ -99,7 +99,7 @@ class MockExternalAIServiceClientTest {
     // AI3 – with an empty catalog, there is nothing to suggest
     @Test
     void testEmptyCatalogGivesNoSuggestion() {
-        ExternalAIServiceClient client = new MockExternalAIServiceClient(new CatalogService(), new Random(1));
+        ExternalAIServiceClient client = new MockExternalAIServiceClient(new CatalogService(false), new Random(1));
 
         assertTrue(client.getSuggestions(order).isEmpty());
     }

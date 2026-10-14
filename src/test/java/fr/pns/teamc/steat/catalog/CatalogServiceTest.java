@@ -23,7 +23,7 @@ class CatalogServiceTest {
 
     @BeforeEach
     void setUp() {
-        catalogService = new CatalogService();
+        catalogService = new CatalogService(false);
         location = new Location("Biot", "Route des Colles", 930);
         userManager = new UserManager();
         userFactory = userManager.factory();

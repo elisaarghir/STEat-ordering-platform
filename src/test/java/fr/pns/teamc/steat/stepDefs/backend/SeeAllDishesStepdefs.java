@@ -26,7 +26,7 @@ public class SeeAllDishesStepdefs {
 
     @Given("a catalog")
     public CatalogService aCatalog() {
-        this.catalog = new CatalogService();
+        this.catalog = new CatalogService(false);
         this.userManager = new UserManager();
         this.userFactory = userManager.factory();
         return catalog;

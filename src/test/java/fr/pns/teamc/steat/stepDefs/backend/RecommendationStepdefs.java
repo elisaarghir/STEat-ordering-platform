@@ -43,7 +43,7 @@ public class RecommendationStepdefs {
     private static final DeliveryInfos ANY_DELIVERY =
             new DeliveryInfos(LocalTime.NOON, new Location("Biot", "Route des Colles", 930), "D-past");
 
-    private final CatalogService catalog = new CatalogService();
+    private final CatalogService catalog = new CatalogService(false);
     private final UserManager userManager = new UserManager();
     private final OrderController orderController;
     private final RecommendationStrategy strategy;
