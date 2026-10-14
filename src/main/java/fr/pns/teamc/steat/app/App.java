@@ -37,7 +37,7 @@ public class App {
 
     private App(){
         orderController = new OrderController(AppHolder.INSTANCE);
-        catalogService = new CatalogService();
+        catalogService = new CatalogService(true);
         deliveryService = new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();

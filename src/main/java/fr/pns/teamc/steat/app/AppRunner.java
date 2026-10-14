@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 public class AppRunner {
 
     private Session session;
+    private UserProfile userProfile;
 
     public AppRunner(){
         setup();
@@ -22,10 +23,17 @@ public class AppRunner {
     }
 
     private void init(){
+
         System.out.println("AppRunner -- init");
+        userProfile = session.register("Philippe Collet", new Location(
+                "Nice", "route de Docker", 1235
+        ));
     }
 
     public void run(){
-
+        Catalog catalog = session.getCatalog();
+        if (catalog == null){
+            System.out.println("what");
+        }
     }
 }

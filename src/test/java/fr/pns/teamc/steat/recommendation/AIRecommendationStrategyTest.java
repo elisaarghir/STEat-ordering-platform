@@ -50,7 +50,7 @@ class AIRecommendationStrategyTest {
         Restaurant polyBurger = new Restaurant("PolyBurger", new Location("Nice", "Avenue Valrose", 28));
         polyBurger.addDish(burger);
 
-        CatalogService catalogService = new CatalogService();
+        CatalogService catalogService = new CatalogService(false);
         catalogService.addRestaurant(polyPizza);
         catalogService.addRestaurant(polyBurger);
 
