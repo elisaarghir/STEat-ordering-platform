@@ -1,7 +1,9 @@
 package fr.pns.teamc.steat.delivery;
 
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.other.Location;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +42,18 @@ public class ExternalDeliveryService implements DeliveryService {
 
     public ExternalDeliveryService() {
         this(new Random());
+    }
+
+    public List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt) {
+        if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
+        if (readyAt == null) throw new IllegalArgumentException("Ready time cannot be null");
+        return TIME_SLOTS.stream()
+                .filter(slot -> slot.isAfter(readyAt.toLocalTime()))
+                .toList();
+    }
+
+    public List<Location> getDeliveryLocations() {
+        return CAMPUS_LOCATIONS;
     }
 
     public DeliveryInfos askForDelivery() {

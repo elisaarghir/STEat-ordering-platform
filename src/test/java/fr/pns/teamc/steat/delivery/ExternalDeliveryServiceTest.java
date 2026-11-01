@@ -1,11 +1,14 @@
 package fr.pns.teamc.steat.delivery;
 
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,6 +19,7 @@ class ExternalDeliveryServiceTest {
 
     private DeliveryService deliveryService;
     private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "D1");
+    private final Restaurant restaurant = new Restaurant("PolyPizza", new Location("Nice", "Avenue Valrose", 28));
 
     @BeforeEach
     void setUp() {
@@ -209,5 +213,49 @@ class ExternalDeliveryServiceTest {
         for (int i = 0; i < 20; i++) {
             assertEquals(withoutListener.askForDelivery(), withListener.askForDelivery());
         }
+    }
+
+    @Test
+    void testAvailableSlotsAreAfterTheReadyTime() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 15));
+
+        assertEquals(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
+    }
+
+    @Test
+    void testSlotAtTheReadyTimeIsNotAvailable() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 30));
+
+        assertEquals(List.of(LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
+    }
+
+    @Test
+    void testNoSlotWhenTheOrderIsReadyTooLate() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 14, 0));
+
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test
+    void testAvailableSlotsNeedAReadyTime() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.getAvailableSlots(restaurant, null));
+
+        assertEquals("Ready time cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void testAvailableSlotsNeedARestaurant() {
+        LocalDateTime readyAt = LocalDateTime.of(2026, 11, 2, 12, 0);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.getAvailableSlots(null, readyAt));
+
+        assertEquals("Restaurant cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void testDeliveryLocationsAreTheCampusLocations() {
+        assertEquals(ExternalDeliveryService.CAMPUS_LOCATIONS, deliveryService.getDeliveryLocations());
     }
 }

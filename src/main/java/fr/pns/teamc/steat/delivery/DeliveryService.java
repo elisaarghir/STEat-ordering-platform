@@ -1,6 +1,15 @@
 package fr.pns.teamc.steat.delivery;
 
+import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.other.Location;
+
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
 public interface DeliveryService {
+    List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt);
+    List<Location> getDeliveryLocations();
     DeliveryInfos askForDelivery();
     void addDeliveryListener(DeliveryEventListener listener);
     void addBadDeliveryListener(BadDeliveryEventListener listener);
