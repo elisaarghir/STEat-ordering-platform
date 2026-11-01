@@ -98,6 +98,11 @@ public class PlaceOrderStepdefs {
         }
     }
 
+    @When("the student validates the order")
+    public void theStudentValidatesTheOrder() {
+        session.validateOrder(order);
+    }
+
     @When("the student asks for the available delivery times")
     public void theStudentAsksForTheAvailableDeliveryTimes() {
         availableTimes = orderController.getAvailableDeliveryTimes(order, EVALUATION_TIME);

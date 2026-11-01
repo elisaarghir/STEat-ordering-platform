@@ -17,6 +17,7 @@ public class Order {
     private LocalDateTime preparationTime;
     private LocalTime deliveryTime;
     private Location deliveryLocation;
+    private boolean validated;
 
     public Order(Restaurant restaurant) {
         this(0, restaurant);
@@ -60,6 +61,7 @@ public class Order {
 
     void setDeliveryTime(LocalTime deliveryTime) {
         if (deliveryTime == null) throw new IllegalArgumentException("Delivery time cannot be null");
+        checkNotValidated();
         this.deliveryTime = deliveryTime;
     }
 
@@ -69,6 +71,22 @@ public class Order {
 
     void setDeliveryLocation(Location deliveryLocation) {
         if (deliveryLocation == null) throw new IllegalArgumentException("Delivery location cannot be null");
+        checkNotValidated();
         this.deliveryLocation = deliveryLocation;
+    }
+
+    public boolean isValidated() {
+        return validated;
+    }
+
+    void validate() {
+        if (items.isEmpty()) throw new IllegalStateException("The order must contain at least one dish");
+        if (deliveryTime == null) throw new IllegalStateException("A delivery time must be chosen before validation");
+        if (deliveryLocation == null) throw new IllegalStateException("A delivery location must be chosen before validation");
+        validated = true;
+    }
+
+    private void checkNotValidated() {
+        if (validated) throw new IllegalStateException("The delivery details cannot be changed after validation");
     }
 }

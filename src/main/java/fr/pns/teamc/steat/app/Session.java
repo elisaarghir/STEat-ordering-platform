@@ -44,6 +44,10 @@ public class Session {
         APP_INSTANCE.getOrderController().chooseDeliveryLocation(order, deliveryLocation);
     }
 
+    public void validateOrder(Order order){
+        APP_INSTANCE.getOrderController().validateOrder(order);
+    }
+
     public void completeOrder(UserProfile userProfile, Order order){
         APP_INSTANCE.getOrderController().processOrder(userProfile, order);
     }

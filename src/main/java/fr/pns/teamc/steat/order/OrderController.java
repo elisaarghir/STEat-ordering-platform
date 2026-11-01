@@ -74,6 +74,10 @@ public class OrderController {
         order.setDeliveryLocation(deliveryLocation);
     }
 
+    public void validateOrder(Order order){
+        order.validate();
+    }
+
     public void processOrder(UserProfile userProfile, Order order){
         processOrder(userProfile, order, LocalDateTime.now());
     }

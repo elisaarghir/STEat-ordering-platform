@@ -802,4 +802,100 @@ class OrderControllerTest {
         assertEquals("This delivery location is not available", exception.getMessage());
         assertNull(order.getDeliveryLocation());
     }
+
+    private Order orderReadyForValidation(OrderController controller) {
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
+        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+        return order;
+    }
+
+    private DeliveryService deliveryServiceWithChoices() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        when(deliveryService.getAvailableSlots(any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930), new Location("Nice", "Avenue Valrose", 28)));
+        return deliveryService;
+    }
+
+    @Test
+    void testValidateACompleteOrder() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = orderReadyForValidation(controller);
+
+        controller.validateOrder(order);
+
+        assertTrue(order.isValidated());
+    }
+
+    @Test
+    void testANewOrderIsNotValidated() {
+        assertFalse(new Order(pizzeria).isValidated());
+    }
+
+    @Test
+    void testValidateAnEmptyOrderIsRefused() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = new Order(pizzeria);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
+
+        assertEquals("The order must contain at least one dish", exception.getMessage());
+        assertFalse(order.isValidated());
+    }
+
+    @Test
+    void testValidateWithoutDeliveryTimeIsRefused() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
+
+        assertEquals("A delivery time must be chosen before validation", exception.getMessage());
+        assertFalse(order.isValidated());
+    }
+
+    @Test
+    void testValidateWithoutDeliveryLocationIsRefused() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
+
+        assertEquals("A delivery location must be chosen before validation", exception.getMessage());
+        assertFalse(order.isValidated());
+    }
+
+    @Test
+    void testDeliveryTimeCannotChangeAfterValidation() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = orderReadyForValidation(controller);
+        controller.validateOrder(order);
+        LocalTime otherTime = LocalTime.of(13, 0);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> controller.chooseDeliveryTime(order, otherTime, evaluationTime));
+
+        assertEquals("The delivery details cannot be changed after validation", exception.getMessage());
+        assertEquals(LocalTime.of(12, 30), order.getDeliveryTime());
+    }
+
+    @Test
+    void testDeliveryLocationCannotChangeAfterValidation() {
+        OrderController controller = controllerWith(deliveryServiceWithChoices());
+        Order order = orderReadyForValidation(controller);
+        controller.validateOrder(order);
+        Location otherLocation = new Location("Nice", "Avenue Valrose", 28);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> controller.chooseDeliveryLocation(order, otherLocation));
+
+        assertEquals("The delivery details cannot be changed after validation", exception.getMessage());
+        assertEquals(new Location("Biot", "Route des Colles", 930), order.getDeliveryLocation());
+    }
 }
