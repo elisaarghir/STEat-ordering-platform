@@ -711,4 +711,95 @@ class OrderControllerTest {
         when(paymentService.requestPayment()).thenReturn(paymentResult);
         return app;
     }
+
+    private OrderController controllerWith(DeliveryService deliveryService) {
+        App app = mock(App.class);
+        when(app.getDeliveryService()).thenReturn(deliveryService);
+        return new OrderController(app);
+    }
+
+    @Test
+    void testAvailableDeliveryTimesComeFromTheDeliveryService() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+
+        List<LocalTime> times = controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
+
+        assertEquals(List.of(LocalTime.of(12, 30)), times);
+    }
+
+    @Test
+    void testAvailableDeliveryTimesStartAfterThePreparationTime() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+        LocalDateTime readyAt = LocalDateTime.of(2026, 11, 2, 12, 15);
+        pizzeria.setCapacityPolicy(capacityPolicy);
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        when(capacityPolicy.getPreparationTime(order, pizzeria, evaluationTime)).thenReturn(readyAt);
+
+        controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
+
+        verify(deliveryService).getAvailableSlots(pizzeria, readyAt);
+        verify(capacityPolicy, never()).reservePreparation(any(), any(), any());
+    }
+
+    @Test
+    void testChooseAnAvailableDeliveryTime() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        Order order = new Order(pizzeria);
+
+        controllerWith(deliveryService).chooseDeliveryTime(order, LocalTime.of(13, 0), evaluationTime);
+
+        assertEquals(LocalTime.of(13, 0), order.getDeliveryTime());
+    }
+
+    @Test
+    void testChooseAnUnavailableDeliveryTimeIsRefused() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        OrderController controller = controllerWith(deliveryService);
+        Order order = new Order(pizzeria);
+        LocalTime unavailable = LocalTime.of(3, 0);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> controller.chooseDeliveryTime(order, unavailable, evaluationTime));
+
+        assertEquals("This delivery time is not available", exception.getMessage());
+        assertNull(order.getDeliveryTime());
+    }
+
+    @Test
+    void testChooseAPreRecordedDeliveryLocation() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        Location campus = new Location("Biot", "Route des Colles", 930);
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(campus));
+        Order order = new Order(pizzeria);
+
+        controllerWith(deliveryService).chooseDeliveryLocation(order, campus);
+
+        assertEquals(campus, order.getDeliveryLocation());
+    }
+
+    @Test
+    void testChooseAnUnknownDeliveryLocationIsRefused() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930)));
+        OrderController controller = controllerWith(deliveryService);
+        Order order = new Order(pizzeria);
+        Location unknown = new Location("Paris", "Rue de Rivoli", 1);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> controller.chooseDeliveryLocation(order, unknown));
+
+        assertEquals("This delivery location is not available", exception.getMessage());
+        assertNull(order.getDeliveryLocation());
+    }
 }
