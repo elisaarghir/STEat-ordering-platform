@@ -4,6 +4,7 @@ import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -83,16 +84,12 @@ public class OrderController {
     }
 
     public void processOrder(UserProfile userProfile, Order order, LocalDateTime evaluationTime){
-        if (order.getOrderItems().isEmpty()){
-            System.out.println("The order is empty, please add an item.");
-            return;
+        if (!order.isValidated()){
+            throw new IllegalStateException("The order must be validated before payment");
         }
 
         Restaurant restaurant = order.getRestaurant();
         if (restaurant.getCapacityPolicy() != null) restaurant.getPreparationTime(order, evaluationTime);
-
-        DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
-        DeliveryInfos infos = deliveryService.askForDelivery();
 
         PaymentService paymentService = APP_INSTANCE.getPaymentService();
         if (!paymentService.requestPayment()){
@@ -100,6 +97,11 @@ public class OrderController {
             return;
         }
         if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
+
+        DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
+        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), userProfile.name());
+        DeliveryInfos infos = deliveryService.askForDelivery(request);
+
         System.out.println("The order is completed.");
         getOrderSaver().saveOrder(order, infos, userProfile);
         deliveryService.completeDelivery(infos);

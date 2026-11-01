@@ -5,9 +5,11 @@ import fr.pns.teamc.steat.app.Session;
 import fr.pns.teamc.steat.capacityPolicy.CapacityPolicy;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.user.UserManager;
@@ -28,6 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class PlaceOrderStepdefs {
@@ -38,6 +43,7 @@ public class PlaceOrderStepdefs {
     UserProfile student;
     Restaurant restaurant;
     PaymentService paymentService;
+    ExternalDeliveryService deliveryService;
     OrderController orderController;
     Session session;
     Order order;
@@ -50,13 +56,15 @@ public class PlaceOrderStepdefs {
         restaurant = new Restaurant(restaurantName, new Location("Nice", "Avenue Valrose", 28));
         CapacityPolicy capacityPolicy = mock(CapacityPolicy.class);
         when(capacityPolicy.getPreparationTime(any(), eq(restaurant), any())).thenReturn(READY_AT);
+        when(capacityPolicy.reservePreparation(any(), eq(restaurant), any())).thenReturn(READY_AT);
         restaurant.setCapacityPolicy(capacityPolicy);
 
         paymentService = mock(PaymentService.class);
         when(paymentService.requestPayment()).thenReturn(true);
 
+        deliveryService = spy(new ExternalDeliveryService(new Random(42)));
         App app = mock(App.class);
-        when(app.getDeliveryService()).thenReturn(new ExternalDeliveryService(new Random(42)));
+        when(app.getDeliveryService()).thenReturn(deliveryService);
         when(app.getPaymentService()).thenReturn(paymentService);
         orderController = new OrderController(app);
         when(app.getOrderController()).thenReturn(orderController);
@@ -118,5 +126,48 @@ public class PlaceOrderStepdefs {
     public void theOrderIsRefusedWithTheMessage(String message) {
         assertNotNull(refusal);
         assertEquals(message, refusal.getMessage());
+    }
+
+    @Given("the payment of the student will be refused")
+    public void thePaymentOfTheStudentWillBeRefused() {
+        when(paymentService.requestPayment()).thenReturn(false);
+    }
+
+    @When("the student pays the order")
+    public void theStudentPaysTheOrder() {
+        try {
+            orderController.processOrder(student, order, EVALUATION_TIME);
+        } catch (RuntimeException e) {
+            refusal = e;
+        }
+    }
+
+    @Then("the delivery is requested for the chosen time and location")
+    public void theDeliveryIsRequestedForTheChosenTimeAndLocation() {
+        DeliveryRequest expected = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), student.name());
+        verify(deliveryService).askForDelivery(expected);
+    }
+
+    @Then("the order has a delivery reference")
+    public void theOrderHasADeliveryReference() {
+        OrderInfos saved = session.getPreviousOrders(student).findFirst().orElseThrow();
+        assertNotNull(saved.deliveryInfos().deliveryId());
+    }
+
+    @Then("the order history of the student contains the order")
+    public void theOrderHistoryOfTheStudentContainsTheOrder() {
+        List<OrderInfos> history = session.getPreviousOrders(student).toList();
+        assertEquals(1, history.size());
+        assertEquals(order.getOrderItems(), history.get(0).kart());
+    }
+
+    @Then("no delivery is requested")
+    public void noDeliveryIsRequested() {
+        verify(deliveryService, never()).askForDelivery(any(DeliveryRequest.class));
+    }
+
+    @Then("the student has no order in the history")
+    public void theStudentHasNoOrderInTheHistory() {
+        assertEquals(0, session.getPreviousOrders(student).count());
     }
 }
