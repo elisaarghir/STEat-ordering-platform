@@ -179,6 +179,7 @@ public class RecommendationStepdefs {
 
     @Then("the order can still be completed")
     public void theOrderCanStillBeCompleted() {
+        OrderValidation.chooseDeliveryAndValidate(orderController, order);
         orderController.processOrder(customer, order);
         assertEquals(1, orderController.getOrderSaver().getOrders(customer).count());
     }

@@ -30,6 +30,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -133,7 +134,8 @@ public class OrderFlowStepdefs {
     @When("the student validates an empty order")
     public void theStudentValidatesAnEmptyOrder() {
         Order order = orderController.createOrder(student, restaurant);
-        orderController.processOrder(student, order);
+        assertThrows(IllegalStateException.class, () -> OrderValidation.chooseDeliveryAndValidate(orderController, order));
+        assertThrows(IllegalStateException.class, () -> orderController.processOrder(student, order));
     }
 
     private void prepareDelivery(double statusDraw, int delay) {
@@ -144,6 +146,7 @@ public class OrderFlowStepdefs {
     private void order(int amount, String dishName) {
         Order order = orderController.createOrder(student, restaurant);
         order.addDish(new Dish(dishName, 10, dishName + " description"), amount);
+        OrderValidation.chooseDeliveryAndValidate(orderController, order);
         orderController.processOrder(student, order);
     }
 

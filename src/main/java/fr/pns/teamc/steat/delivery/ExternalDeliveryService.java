@@ -56,14 +56,6 @@ public class ExternalDeliveryService implements DeliveryService {
         return CAMPUS_LOCATIONS;
     }
 
-    public DeliveryInfos askForDelivery() {
-        LocalTime time = TIME_SLOTS.get(random.nextInt(TIME_SLOTS.size()));
-        Location location = CAMPUS_LOCATIONS.get(random.nextInt(CAMPUS_LOCATIONS.size()));
-        String deliveryId = "D" + nextDeliveryNumber;
-        nextDeliveryNumber++;
-        return new DeliveryInfos(time, location, deliveryId);
-    }
-
     public DeliveryInfos askForDelivery(DeliveryRequest request) {
         if (request == null) throw new IllegalArgumentException("Delivery request cannot be null");
         String deliveryId = "D" + nextDeliveryNumber;

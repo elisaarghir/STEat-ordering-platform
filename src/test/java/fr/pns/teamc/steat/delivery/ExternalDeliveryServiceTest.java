@@ -26,39 +26,12 @@ class ExternalDeliveryServiceTest {
         deliveryService = new ExternalDeliveryService(new Random(42));
     }
 
-    // R4 – the delivery service answers with delivery infos
-    @Test
-    void testAskForDeliveryNotNull() {
-        DeliveryInfos infos = deliveryService.askForDelivery();
-
-        assertNotNull(infos);
-        assertNotNull(infos.location());
-    }
-
-    // R4 – the delivery time is always one of the proposed time slots
-    @Test
-    void testAskForDeliveryGivesValidTimeSlot() {
-        for (int i = 0; i < 100; i++) {
-            DeliveryInfos infos = deliveryService.askForDelivery();
-            assertTrue(ExternalDeliveryService.TIME_SLOTS.contains(infos.time()));
-        }
-    }
-
-    // the delivery location is always a campus location
-    @Test
-    void testAskForDeliveryGivesCampusLocation() {
-        for (int i = 0; i < 100; i++) {
-            DeliveryInfos infos = deliveryService.askForDelivery();
-            assertTrue(ExternalDeliveryService.CAMPUS_LOCATIONS.contains(infos.location()));
-        }
-    }
-
     // the default constructor works
     @Test
     void testDefaultConstructor() {
         DeliveryService service = new ExternalDeliveryService();
 
-        assertNotNull(service.askForDelivery());
+        assertNotNull(service.askForDelivery(requestFor("Bob")));
     }
 
     private ExternalDeliveryService serviceWith(double statusDraw, int delayMinutes) {
@@ -122,8 +95,8 @@ class ExternalDeliveryServiceTest {
 
     @Test
     void testAskForDeliveryGivesUniqueDeliveryIds() {
-        DeliveryInfos first = deliveryService.askForDelivery();
-        DeliveryInfos second = deliveryService.askForDelivery();
+        DeliveryInfos first = deliveryService.askForDelivery(requestFor("Bob"));
+        DeliveryInfos second = deliveryService.askForDelivery(requestFor("Alice"));
 
         assertEquals("D1", first.deliveryId());
         assertEquals("D2", second.deliveryId());
@@ -199,7 +172,7 @@ class ExternalDeliveryServiceTest {
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
         service.addDeliveryListener(listener);
 
-        service.askForDelivery();
+        service.askForDelivery(requestFor("Bob"));
 
         verifyNoInteractions(listener);
     }
@@ -211,7 +184,7 @@ class ExternalDeliveryServiceTest {
         withListener.addDeliveryListener(mock(DeliveryEventListener.class));
 
         for (int i = 0; i < 20; i++) {
-            assertEquals(withoutListener.askForDelivery(), withListener.askForDelivery());
+            assertEquals(withoutListener.askForDelivery(requestFor("Bob")), withListener.askForDelivery(requestFor("Bob")));
         }
     }
 
@@ -272,30 +245,10 @@ class ExternalDeliveryServiceTest {
     }
 
     @Test
-    void testEachRequestGetsANewDeliveryReference() {
-        DeliveryInfos first = deliveryService.askForDelivery(requestFor("Bob"));
-        DeliveryInfos second = deliveryService.askForDelivery(requestFor("Alice"));
-
-        assertEquals("D1", first.deliveryId());
-        assertEquals("D2", second.deliveryId());
-    }
-
-    @Test
     void testDeliveryNeedsARequest() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> deliveryService.askForDelivery(null));
 
         assertEquals("Delivery request cannot be null", exception.getMessage());
-    }
-
-    @Test
-    void testAskingForADeliveryDoesNotNotifyListeners() {
-        ExternalDeliveryService service = new ExternalDeliveryService(new Random(42));
-        DeliveryEventListener listener = mock(DeliveryEventListener.class);
-        service.addDeliveryListener(listener);
-
-        service.askForDelivery(requestFor("Bob"));
-
-        verifyNoInteractions(listener);
     }
 }

@@ -11,6 +11,7 @@ import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantType;
 import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
@@ -222,6 +223,7 @@ class OrderControllerTest {
         order.addDish(calzone, 500);
         assertEquals(2, order.getOrderItems().size());
 
+        validate(order);
         orderController.processOrder(userProfile, order);
     }
 
@@ -230,17 +232,20 @@ class OrderControllerTest {
     void testProcessOrderAsksExternalDeliveryService() {
         App app = mock(App.class);
         DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        PaymentService paymentService = mock(PaymentService.class);
+        when(paymentService.requestPayment()).thenReturn(true);
         when(app.getDeliveryService()).thenReturn(deliveryService);
-        when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
+        when(app.getPaymentService()).thenReturn(paymentService);
 
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder(userProfile,pizzeria);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
         verify(app).getDeliveryService();
-        verify(deliveryService, times(1)).askForDelivery();
+        verify(deliveryService, times(1)).askForDelivery(any(DeliveryRequest.class));
     }
 
     private Random deliveryRandom(double statusDraw) {
@@ -262,6 +267,7 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile, pizzeria);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
         List<OrderInfos> savedOrders = controller.getOrderSaver().getOrders(userProfile).toList();
@@ -308,36 +314,33 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile, pizzeria);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
         verify(deliveryService, never()).completeDelivery(any());
         assertEquals(0, controller.getOrderSaver().getOrders(userProfile).count());
     }
 
-    // US4 – the external delivery service picks the time slot and the location with its Random
     @Test
-    void testProcessOrderUsesRandomTimeSlotAndLocation() {
-        Random random = mock(Random.class);
-        when(random.nextInt(4)).thenReturn(1);
-        when(random.nextInt(3)).thenReturn(0);
-
+    void testProcessOrderSendsTheOrderDataToTheDeliveryService() {
         App app = mock(App.class);
-        DeliveryService deliveryService = spy(new ExternalDeliveryService(random));
+        DeliveryService deliveryService = spy(new ExternalDeliveryService());
+        PaymentService paymentService = mock(PaymentService.class);
+        when(paymentService.requestPayment()).thenReturn(true);
         when(app.getDeliveryService()).thenReturn(deliveryService);
-        when(app.getPaymentService()).thenReturn(new ExternalPaymentService());
+        when(app.getPaymentService()).thenReturn(paymentService);
 
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder(userProfile,pizzeria);
         order.addDish(calzone, 1);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
-        verify(random, atMost(2)).nextInt(4); // This is purely random, there is chance there are 2 calls because of bad delivery system.
-        verify(random).nextInt(3);
-        verify(deliveryService).askForDelivery();
-        DeliveryInfos infos = deliveryService.askForDelivery();
+        verify(deliveryService).askForDelivery(new DeliveryRequest(pizzeria.getLocation(), CAMPUS, LocalTime.of(12, 30), "Thomas"));
+        DeliveryInfos infos = controller.getOrderSaver().getOrders(userProfile).findFirst().orElseThrow().deliveryInfos();
         assertEquals(LocalTime.of(12, 30), infos.time());
-        assertEquals(new Location("Biot", "Route des Colles", 930), infos.location());
+        assertEquals(CAMPUS, infos.location());
     }
 
     // US4 – an empty order is not sent to the external delivery service
@@ -350,8 +353,9 @@ class OrderControllerTest {
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder(userProfile,pizzeria);
 
-        controller.processOrder(userProfile, order);
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.processOrder(userProfile, order));
 
+        assertEquals("The order must be validated before payment", exception.getMessage());
         verify(app, never()).getDeliveryService();
         verifyNoInteractions(deliveryService);
     }
@@ -370,6 +374,7 @@ class OrderControllerTest {
         order.addDish(margherita, 2);
         order.addDish(calzone, 1);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
         assertEquals(List.of(new OrderItem(margherita, 2,pizzeria,0), new OrderItem(calzone, 1,pizzeria,0)), order.getOrderItems());
@@ -389,6 +394,7 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile,pizzeria);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order);
 
         verify(paymentService, times(1)).requestPayment();
@@ -404,7 +410,7 @@ class OrderControllerTest {
         OrderController controller = new OrderController(app);
         Order order = controller.createOrder(userProfile,pizzeria);
 
-        controller.processOrder(userProfile, order);
+        assertThrows(IllegalStateException.class, () -> controller.processOrder(userProfile, order));
 
         verify(app, never()).getPaymentService();
         verifyNoInteractions(paymentService);
@@ -428,6 +434,7 @@ class OrderControllerTest {
         // First order - no previous orders
         Order order1 = controller.createOrder(user, pizzeria);
         order1.addDish(margherita, 1);
+        validate(order1);
         controller.processOrder(user, order1);
 
         // Second order - should have 1 previous order
@@ -436,11 +443,13 @@ class OrderControllerTest {
         List<OrderItem> items = order2.getOrderItems();
         assertEquals(1, items.size());
         assertEquals(12, items.getFirst().getTotalPrice());
+        validate(order2);
         controller.processOrder(user, order2);
 
         // Third order - should have 2 previous orders
         Order order3 = controller.createOrder(user, pizzeria);
         order3.addDish(margherita, 1);
+        validate(order3);
         controller.processOrder(user, order3);
     }
 
@@ -465,18 +474,21 @@ class OrderControllerTest {
         Order order1 = controller.createOrder(user, pizzeria);
         order1.addDish(margherita, 1); // 12 * (100-50)/100 = 6
         assertEquals(12, order1.getOrderItems().getFirst().getTotalPrice());
+        validate(order1);
         controller.processOrder(user, order1);
 
         // Order 2 (1 previous): 1 % 2 != 0, no loyalty
         Order order2 = controller.createOrder(user, pizzeria);
         order2.addDish(margherita, 1); // 12 * (100-0)/100 = 12
         assertEquals(12, order2.getOrderItems().getFirst().getTotalPrice());
+        validate(order2);
         controller.processOrder(user, order2);
 
         // Order 3 (2 previous): 2 % 2 == 0, loyalty applies
         Order order3 = controller.createOrder(user, pizzeria);
         order3.addDish(margherita, 1); // 12 * (100-50)/100 = 6
         assertEquals(6, order3.getOrderItems().getFirst().getTotalPrice());
+        validate(order3);
         controller.processOrder(user, order3);
 
         // Order 4 (3 previous): 3 % 2 != 0, no loyalty
@@ -506,18 +518,21 @@ class OrderControllerTest {
         Order order1 = controller.createOrder(user, pizzeria);
         order1.addDish(margherita, 2); // 12 * 2 * (100-20)/100 = 19
         assertEquals(19, order1.getOrderItems().getFirst().getTotalPrice());
+        validate(order1);
         controller.processOrder(user, order1);
 
         // Order 2 (1 previous): 1 % 3 != 0, only 20% regular
         Order order2 = controller.createOrder(user, pizzeria);
         order2.addDish(margherita, 2); // 12 * 2 * (100-20)/100 = 19.2 -> 19 (int division)
         assertEquals(19, order2.getOrderItems().getFirst().getTotalPrice());
+        validate(order2);
         controller.processOrder(user, order2);
 
         // Order 3 (2 previous): 2 % 3 != 0, only 20% regular
         Order order3 = controller.createOrder(user, pizzeria);
         order3.addDish(margherita, 2); // 12 * 2 * (100-20)/100 = 19
         assertEquals(19, order3.getOrderItems().getFirst().getTotalPrice());
+        validate(order3);
         controller.processOrder(user, order3);
 
         // Order 4 (3 previous): 3 % 3 == 0, 20% + 30% = 50% total
@@ -551,12 +566,14 @@ class OrderControllerTest {
         // Place order at other restaurant
         Order otherOrder = controller.createOrder(user, otherRestaurant);
         otherOrder.addDish(calzone, 1);
+        validate(otherOrder);
         controller.processOrder(user, otherOrder);
 
         // First order at pizzeria - no previous order so no loyalty discount
         Order pizzeriaOrder1 = controller.createOrder(user, pizzeria);
         pizzeriaOrder1.addDish(margherita, 1);
         assertEquals(12, pizzeriaOrder1.getOrderItems().getFirst().getTotalPrice());
+        validate(pizzeriaOrder1);
         controller.processOrder(user, pizzeriaOrder1);
 
         // Second order at pizzeria - should get loyalty (1 % 1 == 0)
@@ -586,6 +603,7 @@ class OrderControllerTest {
         Order order1 = controller.createOrder(user, pizzeria);
         order1.addDish(margherita, 1);
         assertEquals(10, order1.getOrderItems().getFirst().getTotalPrice());
+        validate(order1);
         controller.processOrder(user, order1);
 
         // Orders 2-10 (1-9 previous): loyalty doesn't apply
@@ -593,6 +611,7 @@ class OrderControllerTest {
             Order order = controller.createOrder(user, pizzeria);
             order.addDish(margherita, 1); // 12 * 90% = 10.8 -> 10
             assertEquals(10, order.getOrderItems().getFirst().getTotalPrice());
+            validate(order);
             controller.processOrder(user, order);
         }
 
@@ -642,6 +661,7 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile, fixedSlotRestaurant);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order, evaluationTime);
 
         assertEquals(timeSlot.endTime(), order.getPreparationTime());
@@ -656,6 +676,7 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile, workloadRestaurant);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order, evaluationTime);
 
         assertEquals(evaluationTime.plusMinutes(1), order.getPreparationTime());
@@ -672,6 +693,7 @@ class OrderControllerTest {
         Order order = controller.createOrder(userProfile, fixedSlotRestaurant);
         order.addDish(margherita, 2);
 
+        validate(order);
         controller.processOrder(userProfile, order, evaluationTime);
 
         assertNull(order.getPreparationTime());
@@ -688,6 +710,7 @@ class OrderControllerTest {
         order.addDish(margherita, 1);
         when(restaurant.getCapacityPolicy()).thenReturn(mock(CapacityPolicy.class));
 
+        validate(order);
         controller.processOrder(userProfile, order, evaluationTime);
 
         verify(restaurant).getPreparationTime(order, evaluationTime);
@@ -710,6 +733,14 @@ class OrderControllerTest {
         when(app.getPaymentService()).thenReturn(paymentService);
         when(paymentService.requestPayment()).thenReturn(paymentResult);
         return app;
+    }
+
+    private static final Location CAMPUS = new Location("Biot", "Route des Colles", 930);
+
+    private void validate(Order order) {
+        order.setDeliveryTime(LocalTime.of(12, 30));
+        order.setDeliveryLocation(CAMPUS);
+        order.validate();
     }
 
     private OrderController controllerWith(DeliveryService deliveryService) {
