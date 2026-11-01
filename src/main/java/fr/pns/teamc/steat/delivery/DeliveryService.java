@@ -11,6 +11,7 @@ public interface DeliveryService {
     List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt);
     List<Location> getDeliveryLocations();
     DeliveryInfos askForDelivery();
+    DeliveryInfos askForDelivery(DeliveryRequest request);
     void addDeliveryListener(DeliveryEventListener listener);
     void addBadDeliveryListener(BadDeliveryEventListener listener);
     DeliveryEvent completeDelivery(DeliveryInfos infos);

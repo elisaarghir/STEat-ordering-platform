@@ -64,6 +64,13 @@ public class ExternalDeliveryService implements DeliveryService {
         return new DeliveryInfos(time, location, deliveryId);
     }
 
+    public DeliveryInfos askForDelivery(DeliveryRequest request) {
+        if (request == null) throw new IllegalArgumentException("Delivery request cannot be null");
+        String deliveryId = "D" + nextDeliveryNumber;
+        nextDeliveryNumber++;
+        return new DeliveryInfos(request.requestedTime(), request.deliveryLocation(), deliveryId);
+    }
+
     public void addDeliveryListener(DeliveryEventListener listener) {
         deliveryEventSubscribers.add(listener);
     }

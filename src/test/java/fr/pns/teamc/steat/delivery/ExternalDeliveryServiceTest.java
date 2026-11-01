@@ -258,4 +258,44 @@ class ExternalDeliveryServiceTest {
     void testDeliveryLocationsAreTheCampusLocations() {
         assertEquals(ExternalDeliveryService.CAMPUS_LOCATIONS, deliveryService.getDeliveryLocations());
     }
+
+    private DeliveryRequest requestFor(String recipient) {
+        return new DeliveryRequest(new Location("Nice", "Avenue Valrose", 28), new Location("Biot", "Route des Colles", 930), LocalTime.of(13, 0), recipient);
+    }
+
+    @Test
+    void testDeliveryIsPlannedAtTheRequestedTimeAndLocation() {
+        DeliveryInfos infos = deliveryService.askForDelivery(requestFor("Bob"));
+
+        assertEquals(LocalTime.of(13, 0), infos.time());
+        assertEquals(new Location("Biot", "Route des Colles", 930), infos.location());
+    }
+
+    @Test
+    void testEachRequestGetsANewDeliveryReference() {
+        DeliveryInfos first = deliveryService.askForDelivery(requestFor("Bob"));
+        DeliveryInfos second = deliveryService.askForDelivery(requestFor("Alice"));
+
+        assertEquals("D1", first.deliveryId());
+        assertEquals("D2", second.deliveryId());
+    }
+
+    @Test
+    void testDeliveryNeedsARequest() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.askForDelivery(null));
+
+        assertEquals("Delivery request cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void testAskingForADeliveryDoesNotNotifyListeners() {
+        ExternalDeliveryService service = new ExternalDeliveryService(new Random(42));
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        service.addDeliveryListener(listener);
+
+        service.askForDelivery(requestFor("Bob"));
+
+        verifyNoInteractions(listener);
+    }
 }
