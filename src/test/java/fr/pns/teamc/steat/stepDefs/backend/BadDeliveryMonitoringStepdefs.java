@@ -3,8 +3,10 @@ package fr.pns.teamc.steat.stepDefs.backend;
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
+import fr.pns.teamc.steat.other.Location;
 import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -12,6 +14,7 @@ import io.cucumber.java.en.When;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
@@ -73,7 +76,7 @@ public class BadDeliveryMonitoringStepdefs {
 
     @When("the delivery service reports a failed delivery with the status {string}")
     public void theDeliveryServiceReportsAFailedDelivery(String status) {
-        DeliveryInfos infos = deliveryService.askForDelivery();
+        DeliveryInfos infos = deliveryService.askForDelivery(new DeliveryRequest(new Location("Nice", "Avenue Valrose", 28), new Location("Biot", "Route des Colles", 930), LocalTime.of(12, 0), "Student"));
         random.forceFailure(DeliveryFailureStatus.valueOf(status));
 
         System.setOut(new PrintStream(capturedOut));
