@@ -3,6 +3,8 @@ package fr.pns.teamc.steat.user;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
 import fr.pns.teamc.steat.other.Location;
 
+import java.util.UUID;
+
 public final class UserFactory {
 
     private final UserManager manager;
@@ -19,10 +21,12 @@ public final class UserFactory {
     }
 
     private UserProfile createUser(String name, Location location, RestaurantInfos restaurantInfos) {
-        UserProfile user = new UserProfileImpl(name, location,restaurantInfos);
+        // MODIFIÉ : l'UUID est généré à la création
+        UserProfile user = new UserProfileImpl(UUID.randomUUID(), name, location, restaurantInfos);
         manager.addUser(user);
         return user;
     }
 
-    private record UserProfileImpl(String name, Location location,RestaurantInfos restaurantInfos) implements UserProfile {}
+    // MODIFIÉ : ajout du composant "id" en premier
+    private record UserProfileImpl(UUID id, String name, Location location, RestaurantInfos restaurantInfos) implements UserProfile {}
 }
