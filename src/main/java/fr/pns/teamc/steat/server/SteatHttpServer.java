@@ -1,6 +1,8 @@
 package fr.pns.teamc.steat.server;
 
 import com.sun.net.httpserver.HttpServer;
+import fr.pns.teamc.steat.catalog.CatalogService;
+import fr.pns.teamc.steat.server.httphandlers.CatalogHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.UserHttpHandler;
 import fr.pns.teamc.steat.user.UserManager;
 
@@ -16,13 +18,15 @@ public class SteatHttpServer {
     private HttpServer server;
 
     public static void main(String[] args) throws IOException {
-        new SteatHttpServer().start(DEFAULT_PORT, new UserManager());
+        UserManager userManager = new UserManager();
+        CatalogService catalogService = new CatalogService(true); // true = données d'exemple
+        new SteatHttpServer().start(DEFAULT_PORT, userManager, catalogService);
     }
 
-    public void start(int port, UserManager userManager) throws IOException {
+    public void start(int port, UserManager userManager, CatalogService catalogService) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api/user", new UserHttpHandler(userManager));
-        // Pour ajouter un futur handler : server.createContext("/api/xxx", new XxxHttpHandler(...));
+        server.createContext("/api/catalog", new CatalogHttpHandler(catalogService, userManager));
         server.setExecutor(null); // executor par défaut
         server.start();
         logger.info("Steat server started on port " + port);
