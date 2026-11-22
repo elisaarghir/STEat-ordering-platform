@@ -65,15 +65,6 @@ public class CatalogHttpHandler implements HttpHandler {
 
     public record LoyaltyDiscountRequest(Integer amount, Integer nbPreviousOrder) {}
 
-    /** Erreur "métier" convertie en réponse HTTP par handle(). */
-    private static final class ApiException extends RuntimeException {
-        final int status;
-        ApiException(int status, String message) {
-            super(message);
-            this.status = status;
-        }
-    }
-
     /* ***** Routage ***** */
 
     @Override
