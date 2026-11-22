@@ -1,6 +1,7 @@
 package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.catalog.Catalog;
+import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
@@ -48,8 +49,16 @@ public class Session {
         APP_INSTANCE.getOrderController().validateOrder(order);
     }
 
-    public void completeOrder(UserProfile userProfile, Order order){
-        APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    public boolean completeOrder(UserProfile userProfile, Order order){
+        return APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    }
+
+    public UserManager getUserManager() {
+        return APP_INSTANCE.getUserManager();
+    }
+
+    public CatalogService getCatalogService() {
+        return APP_INSTANCE.getCatalogService();
     }
 
     public List<Dish> getRecommendations(Order order){

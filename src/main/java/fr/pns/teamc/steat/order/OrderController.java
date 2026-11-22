@@ -79,11 +79,11 @@ public class OrderController {
         order.validate();
     }
 
-    public void processOrder(UserProfile userProfile, Order order){
-        processOrder(userProfile, order, LocalDateTime.now());
+    public boolean processOrder(UserProfile userProfile, Order order){
+        return processOrder(userProfile, order, LocalDateTime.now());
     }
 
-    public void processOrder(UserProfile userProfile, Order order, LocalDateTime evaluationTime){
+    public boolean processOrder(UserProfile userProfile, Order order, LocalDateTime evaluationTime){
         if (!order.isValidated()){
             throw new IllegalStateException("The order must be validated before payment");
         }
@@ -94,7 +94,7 @@ public class OrderController {
         PaymentService paymentService = APP_INSTANCE.getPaymentService();
         if (!paymentService.requestPayment()){
             System.out.println("The payment was refused, the order is not completed.");
-            return;
+            return false;
         }
         if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
 
@@ -105,5 +105,6 @@ public class OrderController {
         System.out.println("The order is completed.");
         getOrderSaver().saveOrder(order, infos, userProfile);
         deliveryService.completeDelivery(infos);
+        return true;
     }
 }
