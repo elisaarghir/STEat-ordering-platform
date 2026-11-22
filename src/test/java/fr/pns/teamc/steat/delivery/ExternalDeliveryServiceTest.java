@@ -1,11 +1,14 @@
 package fr.pns.teamc.steat.delivery;
 
+import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.other.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,37 +19,11 @@ class ExternalDeliveryServiceTest {
 
     private DeliveryService deliveryService;
     private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "D1");
+    private final Restaurant restaurant = new Restaurant("PolyPizza", new Location("Nice", "Avenue Valrose", 28));
 
     @BeforeEach
     void setUp() {
         deliveryService = new ExternalDeliveryService(new Random(42));
-    }
-
-    // R4 – the delivery service answers with delivery infos
-    @Test
-    void testAskForDeliveryNotNull() {
-        DeliveryInfos infos = deliveryService.askForDelivery();
-
-        assertNotNull(infos);
-        assertNotNull(infos.location());
-    }
-
-    // R4 – the delivery time is always one of the proposed time slots
-    @Test
-    void testAskForDeliveryGivesValidTimeSlot() {
-        for (int i = 0; i < 100; i++) {
-            DeliveryInfos infos = deliveryService.askForDelivery();
-            assertTrue(ExternalDeliveryService.TIME_SLOTS.contains(infos.time()));
-        }
-    }
-
-    // the delivery location is always a campus location
-    @Test
-    void testAskForDeliveryGivesCampusLocation() {
-        for (int i = 0; i < 100; i++) {
-            DeliveryInfos infos = deliveryService.askForDelivery();
-            assertTrue(ExternalDeliveryService.CAMPUS_LOCATIONS.contains(infos.location()));
-        }
     }
 
     // the default constructor works
@@ -54,7 +31,7 @@ class ExternalDeliveryServiceTest {
     void testDefaultConstructor() {
         DeliveryService service = new ExternalDeliveryService();
 
-        assertNotNull(service.askForDelivery());
+        assertNotNull(service.askForDelivery(requestFor("Bob")));
     }
 
     private ExternalDeliveryService serviceWith(double statusDraw, int delayMinutes) {
@@ -118,8 +95,8 @@ class ExternalDeliveryServiceTest {
 
     @Test
     void testAskForDeliveryGivesUniqueDeliveryIds() {
-        DeliveryInfos first = deliveryService.askForDelivery();
-        DeliveryInfos second = deliveryService.askForDelivery();
+        DeliveryInfos first = deliveryService.askForDelivery(requestFor("Bob"));
+        DeliveryInfos second = deliveryService.askForDelivery(requestFor("Alice"));
 
         assertEquals("D1", first.deliveryId());
         assertEquals("D2", second.deliveryId());
@@ -195,7 +172,7 @@ class ExternalDeliveryServiceTest {
         DeliveryEventListener listener = mock(DeliveryEventListener.class);
         service.addDeliveryListener(listener);
 
-        service.askForDelivery();
+        service.askForDelivery(requestFor("Bob"));
 
         verifyNoInteractions(listener);
     }
@@ -207,7 +184,71 @@ class ExternalDeliveryServiceTest {
         withListener.addDeliveryListener(mock(DeliveryEventListener.class));
 
         for (int i = 0; i < 20; i++) {
-            assertEquals(withoutListener.askForDelivery(), withListener.askForDelivery());
+            assertEquals(withoutListener.askForDelivery(requestFor("Bob")), withListener.askForDelivery(requestFor("Bob")));
         }
+    }
+
+    @Test
+    void testAvailableSlotsAreAfterTheReadyTime() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 15));
+
+        assertEquals(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
+    }
+
+    @Test
+    void testSlotAtTheReadyTimeIsNotAvailable() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 30));
+
+        assertEquals(List.of(LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
+    }
+
+    @Test
+    void testNoSlotWhenTheOrderIsReadyTooLate() {
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 14, 0));
+
+        assertTrue(slots.isEmpty());
+    }
+
+    @Test
+    void testAvailableSlotsNeedAReadyTime() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.getAvailableSlots(restaurant, null));
+
+        assertEquals("Ready time cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void testAvailableSlotsNeedARestaurant() {
+        LocalDateTime readyAt = LocalDateTime.of(2026, 11, 2, 12, 0);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.getAvailableSlots(null, readyAt));
+
+        assertEquals("Restaurant cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void testDeliveryLocationsAreTheCampusLocations() {
+        assertEquals(ExternalDeliveryService.CAMPUS_LOCATIONS, deliveryService.getDeliveryLocations());
+    }
+
+    private DeliveryRequest requestFor(String recipient) {
+        return new DeliveryRequest(new Location("Nice", "Avenue Valrose", 28), new Location("Biot", "Route des Colles", 930), LocalTime.of(13, 0), recipient);
+    }
+
+    @Test
+    void testDeliveryIsPlannedAtTheRequestedTimeAndLocation() {
+        DeliveryInfos infos = deliveryService.askForDelivery(requestFor("Bob"));
+
+        assertEquals(LocalTime.of(13, 0), infos.time());
+        assertEquals(new Location("Biot", "Route des Colles", 930), infos.location());
+    }
+
+    @Test
+    void testDeliveryNeedsARequest() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> deliveryService.askForDelivery(null));
+
+        assertEquals("Delivery request cannot be null", exception.getMessage());
     }
 }

@@ -91,6 +91,7 @@ public class TrackOrderDeliveryStepdefs {
     private void order(int amount, String dishName) {
         Order order = orderController.createOrder(user, restaurant);
         order.addDish(new Dish(dishName, 12, dishName + " description"), amount);
+        OrderValidation.chooseDeliveryAndValidate(orderController, order);
         orderController.processOrder(user, order);
     }
 

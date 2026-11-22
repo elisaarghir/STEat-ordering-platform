@@ -4,11 +4,14 @@ import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
+import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.DeliveryService;
+import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.user.UserProfile;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 public class OrderController {
@@ -39,21 +42,54 @@ public class OrderController {
         return orderSaver;
     }
 
+    public List<LocalTime> getAvailableDeliveryTimes(Order order){
+        return getAvailableDeliveryTimes(order, LocalDateTime.now());
+    }
+
+    public List<LocalTime> getAvailableDeliveryTimes(Order order, LocalDateTime evaluationTime){
+        Restaurant restaurant = order.getRestaurant();
+        LocalDateTime readyAt = evaluationTime;
+        if (restaurant.getCapacityPolicy() != null) readyAt = restaurant.getPreparationTime(order, evaluationTime);
+        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, readyAt);
+    }
+
+    public List<Location> getDeliveryLocations(){
+        return APP_INSTANCE.getDeliveryService().getDeliveryLocations();
+    }
+
+    public void chooseDeliveryTime(Order order, LocalTime deliveryTime){
+        chooseDeliveryTime(order, deliveryTime, LocalDateTime.now());
+    }
+
+    public void chooseDeliveryTime(Order order, LocalTime deliveryTime, LocalDateTime evaluationTime){
+        if (!getAvailableDeliveryTimes(order, evaluationTime).contains(deliveryTime)){
+            throw new IllegalArgumentException("This delivery time is not available");
+        }
+        order.setDeliveryTime(deliveryTime);
+    }
+
+    public void chooseDeliveryLocation(Order order, Location deliveryLocation){
+        if (!getDeliveryLocations().contains(deliveryLocation)){
+            throw new IllegalArgumentException("This delivery location is not available");
+        }
+        order.setDeliveryLocation(deliveryLocation);
+    }
+
+    public void validateOrder(Order order){
+        order.validate();
+    }
+
     public void processOrder(UserProfile userProfile, Order order){
         processOrder(userProfile, order, LocalDateTime.now());
     }
 
     public void processOrder(UserProfile userProfile, Order order, LocalDateTime evaluationTime){
-        if (order.getOrderItems().isEmpty()){
-            System.out.println("The order is empty, please add an item.");
-            return;
+        if (!order.isValidated()){
+            throw new IllegalStateException("The order must be validated before payment");
         }
 
         Restaurant restaurant = order.getRestaurant();
         if (restaurant.getCapacityPolicy() != null) restaurant.getPreparationTime(order, evaluationTime);
-
-        DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
-        DeliveryInfos infos = deliveryService.askForDelivery();
 
         PaymentService paymentService = APP_INSTANCE.getPaymentService();
         if (!paymentService.requestPayment()){
@@ -61,6 +97,11 @@ public class OrderController {
             return;
         }
         if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
+
+        DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
+        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), userProfile.name());
+        DeliveryInfos infos = deliveryService.askForDelivery(request);
+
         System.out.println("The order is completed.");
         getOrderSaver().saveOrder(order, infos, userProfile);
         deliveryService.completeDelivery(infos);

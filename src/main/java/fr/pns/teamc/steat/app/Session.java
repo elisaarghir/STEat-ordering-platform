@@ -12,6 +12,7 @@ import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 
+import java.time.LocalTime;
 import java.util.UUID;
 import java.util.List;
 import java.util.stream.Stream;
@@ -25,6 +26,26 @@ public class Session {
 
     public Order order(UserProfile userProfile, Restaurant restaurant){
         return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
+    }
+
+    public List<LocalTime> getAvailableDeliveryTimes(Order order){
+        return APP_INSTANCE.getOrderController().getAvailableDeliveryTimes(order);
+    }
+
+    public List<Location> getDeliveryLocations(){
+        return APP_INSTANCE.getOrderController().getDeliveryLocations();
+    }
+
+    public void chooseDeliveryTime(Order order, LocalTime deliveryTime){
+        APP_INSTANCE.getOrderController().chooseDeliveryTime(order, deliveryTime);
+    }
+
+    public void chooseDeliveryLocation(Order order, Location deliveryLocation){
+        APP_INSTANCE.getOrderController().chooseDeliveryLocation(order, deliveryLocation);
+    }
+
+    public void validateOrder(Order order){
+        APP_INSTANCE.getOrderController().validateOrder(order);
     }
 
     public void completeOrder(UserProfile userProfile, Order order){
