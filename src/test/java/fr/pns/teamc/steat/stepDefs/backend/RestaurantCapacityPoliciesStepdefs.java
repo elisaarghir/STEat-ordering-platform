@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -192,10 +193,15 @@ public class RestaurantCapacityPoliciesStepdefs {
         DeliveryService deliveryService = mock(DeliveryService.class);
         PaymentService paymentService = mock(PaymentService.class);
         UserProfile userProfile = mock(UserProfile.class);
+        when(userProfile.name()).thenReturn("Student");
+        when(deliveryService.getAvailableSlots(any(), any())).thenReturn(List.of(LocalTime.of(23, 0)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930)));
         when(app.getDeliveryService()).thenReturn(deliveryService);
         when(app.getPaymentService()).thenReturn(paymentService);
         when(paymentService.requestPayment()).thenReturn(paymentAccepted);
-        new OrderController(app).processOrder(userProfile, order, dateTime(evaluationTime));
+        OrderController orderController = new OrderController(app);
+        OrderValidation.chooseDeliveryAndValidate(orderController, order, dateTime(evaluationTime));
+        orderController.processOrder(userProfile, order, dateTime(evaluationTime));
     }
 
     private Restaurant restaurant(String restaurantName) {

@@ -1,6 +1,7 @@
 package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.catalog.Catalog;
+import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
@@ -12,6 +13,7 @@ import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 
+import java.time.LocalTime;
 import java.util.UUID;
 import java.util.List;
 import java.util.stream.Stream;
@@ -27,8 +29,36 @@ public class Session {
         return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
     }
 
-    public void completeOrder(UserProfile userProfile, Order order){
-        APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    public List<LocalTime> getAvailableDeliveryTimes(Order order){
+        return APP_INSTANCE.getOrderController().getAvailableDeliveryTimes(order);
+    }
+
+    public List<Location> getDeliveryLocations(){
+        return APP_INSTANCE.getOrderController().getDeliveryLocations();
+    }
+
+    public void chooseDeliveryTime(Order order, LocalTime deliveryTime){
+        APP_INSTANCE.getOrderController().chooseDeliveryTime(order, deliveryTime);
+    }
+
+    public void chooseDeliveryLocation(Order order, Location deliveryLocation){
+        APP_INSTANCE.getOrderController().chooseDeliveryLocation(order, deliveryLocation);
+    }
+
+    public void validateOrder(Order order){
+        APP_INSTANCE.getOrderController().validateOrder(order);
+    }
+
+    public boolean completeOrder(UserProfile userProfile, Order order){
+        return APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    }
+
+    public UserManager getUserManager() {
+        return APP_INSTANCE.getUserManager();
+    }
+
+    public CatalogService getCatalogService() {
+        return APP_INSTANCE.getCatalogService();
     }
 
     public List<Dish> getRecommendations(Order order){

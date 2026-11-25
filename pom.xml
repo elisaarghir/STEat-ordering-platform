@@ -119,8 +119,21 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.6.4</version>
                 <configuration>
+                    <!-- Default target: mvn exec:java -->
                     <mainClass>fr.pns.teamc.steat.Main</mainClass>
                 </configuration>
+                <executions>
+                    <!-- HTTP server: mvn compile exec:java@server -->
+                    <execution>
+                        <id>server</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>fr.pns.teamc.steat.server.SteatHttpServer</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
