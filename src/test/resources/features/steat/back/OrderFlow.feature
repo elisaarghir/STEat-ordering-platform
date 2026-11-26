@@ -19,11 +19,11 @@ Feature: follow an order from the payment to the end of the delivery
     And no alert is sent to the administrators
 
   Scenario: Too many failed deliveries
-    When the student places 15 orders that are delivered
-    And the student places 5 orders that are not delivered
-    Then the student has 15 orders with the status "SUCCESS"
-    And the student has 5 orders with the status "FAILED"
-    And the administrators get a "FAILURE_RATE" alert of 25
+    When the student places 7 orders that are delivered
+    And the student places 3 orders that are not delivered
+    Then the student has 7 orders with the status "SUCCESS"
+    And the student has 3 orders with the status "FAILED"
+    And the administrators get a "FAILURE_RATE" alert of 30
 
   Scenario: The payment is refused
     Given the payment of the student is refused

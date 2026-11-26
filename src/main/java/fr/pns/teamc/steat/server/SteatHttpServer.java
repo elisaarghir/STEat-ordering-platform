@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.app.Session;
 import fr.pns.teamc.steat.catalog.CatalogService;
+import fr.pns.teamc.steat.server.httphandlers.AdminHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.CatalogHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.DeliveryHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.OrderHttpHandler;
@@ -26,8 +27,18 @@ public class SteatHttpServer {
     public static void main(String[] args) throws IOException {
         //demo mode, so we can test the server anytime with the time slots in ExternalDeliveryService
         //will be deleted after integration with the real delivery system
-        System.setProperty("steat.demo", "true");
-        new SteatHttpServer().start(DEFAULT_PORT, App.createSession());
+        if (System.getProperty("steat.demo") == null) {
+            System.setProperty("steat.demo", "true");
+        }
+        Session session = App.createSession();
+        if (Boolean.getBoolean("steat.a3demo")) {
+            if (Boolean.getBoolean("steat.demo")) {
+                DemoHistory.load(session);
+            } else {
+                logger.warning("The A3 demo history needs the demo mode (steat.demo=true), it is not loaded");
+            }
+        }
+        new SteatHttpServer().start(DEFAULT_PORT, session);
     }
 
     public void start(int port, Session session) throws IOException {
@@ -41,6 +52,7 @@ public class SteatHttpServer {
         server.createContext("/api/order", new OrderHttpHandler(session, orders));
         server.createContext("/api/delivery", new DeliveryHttpHandler(session, orders));
         server.createContext("/api/payment", new PaymentHttpHandler(session, orders));
+        server.createContext("/api/admin", new AdminHttpHandler(session));
         server.setExecutor(null); // executor par défaut
         server.start();
         logger.info("Steat server started on port " + port);

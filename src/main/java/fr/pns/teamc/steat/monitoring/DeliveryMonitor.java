@@ -2,7 +2,6 @@ package fr.pns.teamc.steat.monitoring;
 
 import fr.pns.teamc.steat.delivery.DeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryEventListener;
-import fr.pns.teamc.steat.delivery.BadDeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 
 import java.util.List;
@@ -24,8 +23,6 @@ public class DeliveryMonitor implements DeliveryEventListener {
     public void onDeliveryFailure(DeliveryEvent event) {
         checkRules(event);
     }
-
-    public void onBadDelivery(BadDeliveryEvent event) {}
 
     private void checkRules(DeliveryEvent event) {
         if (event.status() != DeliveryStatus.SUCCESS && event.status() != DeliveryStatus.FAILED) {

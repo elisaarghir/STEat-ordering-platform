@@ -49,7 +49,7 @@ class DelayRuleTest {
         Alert alert = evaluateArrival(LocalTime.of(12, 16));
 
         assertNotNull(alert);
-        assertEquals(new Alert(AlertType.MAJOR_DELAY, 16, 15, LocalDateTime.of(2026, 10, 12, 10, 0)), alert);
+        assertEquals(new Alert(AlertType.MAJOR_DELAY, 16, 15, LocalDateTime.of(2026, 10, 12, 10, 0), "D1"), alert);
     }
 
     @Test

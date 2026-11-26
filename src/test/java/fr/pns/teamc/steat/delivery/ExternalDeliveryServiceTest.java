@@ -244,6 +244,114 @@ class ExternalDeliveryServiceTest {
         assertEquals(new Location("Biot", "Route des Colles", 930), infos.location());
     }
 
+    private ExternalDeliveryService reportedService(Random random) {
+        return new ExternalDeliveryService(random, List.of(LocalTime.of(12, 0)), true);
+    }
+
+    @Test
+    void testDeliveryWaitsForTheReport() {
+        Random random = mock(Random.class);
+        ExternalDeliveryService service = reportedService(random);
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        service.addDeliveryListener(listener);
+
+        DeliveryEvent event = service.completeDelivery(infos);
+
+        assertEquals(DeliveryStatus.IN_PROGRESS, event.status());
+        verify(listener).onDeliveryUpdate(event);
+        verifyNoMoreInteractions(listener);
+        verifyNoInteractions(random);
+    }
+
+    @Test
+    void testReportedSuccessNotifiesTheListeners() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        BadDeliveryEventListener badListener = mock(BadDeliveryEventListener.class);
+        service.completeDelivery(infos);
+        service.addDeliveryListener(listener);
+        service.addBadDeliveryListener(badListener);
+
+        DeliveryEvent event = service.reportDelivery("D1", DeliveryStatus.SUCCESS, LocalTime.of(12, 20), null);
+
+        assertEquals(new DeliveryEvent(infos, LocalTime.of(12, 20), DeliveryStatus.SUCCESS), event);
+        verify(listener).onDeliveryUpdate(event);
+        verifyNoInteractions(badListener);
+    }
+
+    @Test
+    void testReportedFailureNotifiesBothListeners() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        DeliveryEventListener listener = mock(DeliveryEventListener.class);
+        BadDeliveryEventListener badListener = mock(BadDeliveryEventListener.class);
+        service.completeDelivery(infos);
+        service.addDeliveryListener(listener);
+        service.addBadDeliveryListener(badListener);
+
+        DeliveryEvent event = service.reportDelivery("D1", DeliveryStatus.FAILED, null, DeliveryFailureStatus.CLIENT_NOT_FOUND);
+
+        assertEquals(DeliveryStatus.FAILED, event.status());
+        assertNull(event.actualArrivalTime());
+        verify(listener).onDeliveryFailure(event);
+        verify(badListener).onBadDelivery(new BadDeliveryEvent(infos, DeliveryFailureStatus.CLIENT_NOT_FOUND));
+    }
+
+    @Test
+    void testReportedFailureHasADefaultReason() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        BadDeliveryEventListener badListener = mock(BadDeliveryEventListener.class);
+        service.addBadDeliveryListener(badListener);
+        service.completeDelivery(infos);
+
+        service.reportDelivery("D1", DeliveryStatus.FAILED, null, null);
+
+        verify(badListener).onBadDelivery(new BadDeliveryEvent(infos, DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE));
+    }
+
+    @Test
+    void testReportedSuccessWithoutTimeArrivesNow() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        service.completeDelivery(infos);
+
+        DeliveryEvent event = service.reportDelivery("D1", DeliveryStatus.SUCCESS, null, null);
+
+        assertNotNull(event.actualArrivalTime());
+    }
+
+    @Test
+    void testUnknownDeliveryCannotBeReported() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+
+        assertThrows(IllegalArgumentException.class, () -> service.reportDelivery("D9", DeliveryStatus.SUCCESS, null, null));
+    }
+
+    @Test
+    void testDeliveryCanBeReportedOnlyOnce() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        service.completeDelivery(infos);
+        service.reportDelivery("D1", DeliveryStatus.SUCCESS, null, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.reportDelivery("D1", DeliveryStatus.FAILED, null, null));
+    }
+
+    @Test
+    void testReportMustEndTheDelivery() {
+        ExternalDeliveryService service = reportedService(mock(Random.class));
+        service.completeDelivery(infos);
+
+        assertThrows(IllegalArgumentException.class, () -> service.reportDelivery("D1", DeliveryStatus.IN_PROGRESS, null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.reportDelivery("D1", null, null, null));
+        assertDoesNotThrow(() -> service.reportDelivery("D1", DeliveryStatus.SUCCESS, null, null));
+    }
+
+    @Test
+    void testInstantModeCannotBeReported() {
+        ExternalDeliveryService service = serviceWith(0.5, 0);
+        service.completeDelivery(infos);
+
+        assertThrows(IllegalArgumentException.class, () -> service.reportDelivery("D1", DeliveryStatus.SUCCESS, null, null));
+    }
+
     @Test
     void testDeliveryNeedsARequest() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,

@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.IntStream;
@@ -40,11 +42,18 @@ public class ExternalDeliveryService implements DeliveryService {
     private final List<LocalTime> timeSlots;
     private final List<DeliveryEventListener> deliveryEventSubscribers = new ArrayList<>();
     private final List<BadDeliveryEventListener> badDeliveryEventSubscribers = new ArrayList<>();
+    private final boolean waitForReports;
+    private final Map<String, DeliveryInfos> ongoingDeliveries = new ConcurrentHashMap<>();
     private int nextDeliveryNumber = 1;
 
-    public ExternalDeliveryService(Random random, List<LocalTime> timeSlots) {
+    public ExternalDeliveryService(Random random, List<LocalTime> timeSlots, boolean waitForReports) {
         this.random = random;
         this.timeSlots = timeSlots;
+        this.waitForReports = waitForReports;
+    }
+
+    public ExternalDeliveryService(Random random, List<LocalTime> timeSlots) {
+        this(random, timeSlots, false);
     }
 
     public ExternalDeliveryService(Random random) {
@@ -84,7 +93,12 @@ public class ExternalDeliveryService implements DeliveryService {
     public void addBadDeliveryListener(BadDeliveryEventListener listener){badDeliveryEventSubscribers.add(listener);}
 
     public DeliveryEvent completeDelivery(DeliveryInfos infos) {
-        notifyListeners(new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS));
+        DeliveryEvent started = new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS);
+        notifyListeners(started);
+        if (waitForReports) {
+            ongoingDeliveries.put(infos.deliveryId(), infos);
+            return started;
+        }
 
         DeliveryStatus status = DeliveryStatus.SUCCESS;
         if (random.nextDouble() < FAILURE_PROBABILITY) {
@@ -103,6 +117,26 @@ public class ExternalDeliveryService implements DeliveryService {
             notifyBadDeliveryListeners(new BadDeliveryEvent(infos, failureStatus));
         }
 
+        return event;
+    }
+
+    public DeliveryEvent reportDelivery(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason) {
+        if (status != DeliveryStatus.SUCCESS && status != DeliveryStatus.FAILED) {
+            throw new IllegalArgumentException("A delivery report must be SUCCESS or FAILED");
+        }
+        DeliveryInfos infos = ongoingDeliveries.remove(deliveryId);
+        if (infos == null) {
+            throw new IllegalArgumentException("No delivery in progress with the id " + deliveryId);
+        }
+
+        LocalTime arrival = arrivalTime != null || status == DeliveryStatus.FAILED ? arrivalTime : LocalTime.now();
+        DeliveryEvent event = new DeliveryEvent(infos, arrival, status);
+        notifyListeners(event);
+
+        if (status == DeliveryStatus.FAILED) {
+            DeliveryFailureStatus failureStatus = reason != null ? reason : DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE;
+            notifyBadDeliveryListeners(new BadDeliveryEvent(infos, failureStatus));
+        }
         return event;
     }
 
