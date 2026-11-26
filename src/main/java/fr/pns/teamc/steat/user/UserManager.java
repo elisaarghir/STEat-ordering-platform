@@ -2,13 +2,16 @@ package fr.pns.teamc.steat.user;
 
 import fr.pns.teamc.steat.other.Location;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 public class UserManager {
 
-    private final List<UserProfile> users = new ArrayList<>();
+    // MODIFIÉ : liste thread-safe (le serveur HTTP peut traiter plusieurs requêtes en parallèle)
+    private final List<UserProfile> users = new CopyOnWriteArrayList<>();
     private final UserFactory factory;
 
     public UserManager() {
@@ -26,6 +29,11 @@ public class UserManager {
 
     public Stream<UserProfile> getUsers() {
         return users.stream();
+    }
+
+    // AJOUT
+    public Optional<UserProfile> findById(UUID id) {
+        return users.stream().filter(u -> u.id().equals(id)).findFirst();
     }
 
     private void populate() {

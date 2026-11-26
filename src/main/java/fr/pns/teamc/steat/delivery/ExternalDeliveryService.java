@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 
 public class ExternalDeliveryService implements DeliveryService {
 
@@ -22,6 +23,10 @@ public class ExternalDeliveryService implements DeliveryService {
             LocalTime.of(13, 30)
     );
 
+    public static final List<LocalTime> ALL_DAY_SLOTS = IntStream.range(0, 48)
+            .mapToObj(i -> LocalTime.of(i / 2, (i % 2) * 30))
+            .toList();
+
     static final List<Location> CAMPUS_LOCATIONS = List.of(
             new Location("Biot", "Route des Colles", 930),
             new Location("Nice", "Avenue Valrose", 28),
@@ -32,12 +37,22 @@ public class ExternalDeliveryService implements DeliveryService {
     static final int MAX_DELAY_MINUTES = 30;
 
     private final Random random;
+    private final List<LocalTime> timeSlots;
     private final List<DeliveryEventListener> deliveryEventSubscribers = new ArrayList<>();
     private final List<BadDeliveryEventListener> badDeliveryEventSubscribers = new ArrayList<>();
     private int nextDeliveryNumber = 1;
 
-    public ExternalDeliveryService(Random random) {
+    public ExternalDeliveryService(Random random, List<LocalTime> timeSlots) {
         this.random = random;
+        this.timeSlots = timeSlots;
+    }
+
+    public ExternalDeliveryService(Random random) {
+        this(random, TIME_SLOTS);
+    }
+
+    public ExternalDeliveryService(List<LocalTime> timeSlots) {
+        this(new Random(), timeSlots);
     }
 
     public ExternalDeliveryService() {
@@ -47,7 +62,7 @@ public class ExternalDeliveryService implements DeliveryService {
     public List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt) {
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
         if (readyAt == null) throw new IllegalArgumentException("Ready time cannot be null");
-        return TIME_SLOTS.stream()
+        return timeSlots.stream()
                 .filter(slot -> slot.isAfter(readyAt.toLocalTime()))
                 .toList();
     }

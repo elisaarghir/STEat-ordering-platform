@@ -36,13 +36,15 @@ public class App {
     private final RecommendationStrategy recommendationStrategy;
 
     private App(){
-        orderController = new OrderController(AppHolder.INSTANCE);
+        orderController = new OrderController(this);
         catalogService = new CatalogService(true);
-        deliveryService = new ExternalDeliveryService();
+        deliveryService = Boolean.getBoolean("steat.demo")
+                ? new ExternalDeliveryService(ExternalDeliveryService.ALL_DAY_SLOTS)
+                : new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
-        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(AppHolder.INSTANCE));
+        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
         deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
 
         SuggestionValidator validator = new SuggestionValidator(catalogService);
