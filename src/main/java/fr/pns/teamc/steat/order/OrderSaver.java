@@ -5,10 +5,9 @@ import fr.pns.teamc.steat.delivery.DeliveryEventListener;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
-import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.user.UserProfile;
 
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -16,12 +15,16 @@ public class OrderSaver implements DeliveryEventListener {
     private List<OrderInfos> orders;
 
     public OrderSaver(){
-        orders = new ArrayList<>();
+        orders = new CopyOnWriteArrayList<>();
     }
 
     public Stream<OrderInfos> getOrders(UserProfile userProfile) {
 
         return orders.stream().filter(o -> o.userProfile().equals(userProfile));
+    }
+
+    public void populate(List<OrderInfos> samples) {
+        if (orders.isEmpty()) orders.addAll(samples);
     }
 
     public void saveOrder(Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){

@@ -52,6 +52,15 @@ class OrderSaverTest {
     }
 
     @Test
+    void populateInitializesAnEmptySaverOnlyOnce() {
+        var sample = new fr.pns.teamc.steat.order.OrderInfos(firstDelivery, order.getOrderItems(),
+                userProfile, order.getRestaurant(), DeliveryStatus.IN_PROGRESS);
+        orderSaver.populate(List.of(sample));
+        orderSaver.populate(List.of(sample));
+        assertEquals(List.of(sample), orderSaver.getOrders(userProfile).toList());
+    }
+
+    @Test
     void testUpdateChangesStatusToInProgress() {
         orderSaver.saveOrder(order, firstDelivery, userProfile);
 
