@@ -30,7 +30,11 @@ public class Restaurant {
     private CapacityPolicy capacityPolicy;
 
     public Restaurant(String name, RestaurantType restaurantType, Location location) {
-        this.id = UUID.randomUUID();
+        this(UUID.randomUUID(), name, restaurantType, location);
+    }
+
+    public Restaurant(UUID id, String name, RestaurantType restaurantType, Location location) {
+        this.id = id;
         this.name = name;
         this.restaurantType = restaurantType;
         this.location = location;
@@ -68,6 +72,9 @@ public class Restaurant {
         }
         return discount;
     }
+
+    public int getLoyaltyAmount() { return loyaltyDiscount.amount(); }
+    public int getLoyaltyFrequency() { return loyaltyDiscount.nbPreviousOrder(); }
 
     public void addLoyaltyDiscount(int amount, int nbPreviousOrder){
         loyaltyDiscount = new LoyaltyDiscount(amount,nbPreviousOrder);

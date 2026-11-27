@@ -30,6 +30,7 @@ public class SteatHttpServer {
         if (System.getProperty("steat.demo") == null) {
             System.setProperty("steat.demo", "true");
         }
+        System.setProperty("steat.persistence", "true");
         Session session = App.createSession();
         if (Boolean.getBoolean("steat.a3demo")) {
             if (Boolean.getBoolean("steat.demo")) {
@@ -38,7 +39,9 @@ public class SteatHttpServer {
                 logger.warning("The A3 demo history needs the demo mode (steat.demo=true), it is not loaded");
             }
         }
-        new SteatHttpServer().start(DEFAULT_PORT, session);
+        var http = new SteatHttpServer();
+        Runtime.getRuntime().addShutdownHook(new Thread(http::stop));
+        http.start(Integer.getInteger("steat.port", DEFAULT_PORT), session);
     }
 
     public void start(int port, Session session) throws IOException {

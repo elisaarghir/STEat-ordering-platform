@@ -10,7 +10,23 @@
 
 ## Mise en route locale
 - Lancer les tests : `mvn clean package`
-- Lancer le projet : `mvn compile exec:java`
+- HTTP server: `mvn compile exec:java@server` (port 9001).
+  `GET /api/order/history/{userId}` exposes order history with PS7 delivery identifiers.
+  Start PS7 to view routes on the map.
+
+## Persistent JSON data
+
+The HTTP server loads users, restaurants, dishes and paid orders from `data/coo.json`.
+Draft orders and their HTTP identifiers are stored in `data/draft-orders.json`.
+Both files are updated after changes, kept outside the frontend, and ignored by Git.
+Use `-Dsteat.dataDir=C:/path/to/data` to choose another directory. Run one COO server per data directory.
+The versioned JSON files in `src/main/resources/initial/` provide users, the catalog, and five
+past orders with fixed dates and delivery IDs. The server loads them when `data/coo.json` does not exist.
+Existing local data is loaded on restart.
+The matching sample deliveries are included in PS7's initial Order data. To try the samples with an
+existing setup, use fresh data directories in both projects.
+Writes replace each file atomically; invalid JSON is reported without erasing the existing file.
+Unit tests stay in memory unless persistence is explicitly enabled.
 
 ## Architecture
 - `app` (Cœur) : for everything about launching the app.

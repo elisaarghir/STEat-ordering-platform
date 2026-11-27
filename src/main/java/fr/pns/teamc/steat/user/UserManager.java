@@ -1,6 +1,6 @@
 package fr.pns.teamc.steat.user;
 
-import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.other.ChangeListener;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,10 +13,20 @@ public class UserManager {
     // MODIFIÉ : liste thread-safe (le serveur HTTP peut traiter plusieurs requêtes en parallèle)
     private final List<UserProfile> users = new CopyOnWriteArrayList<>();
     private final UserFactory factory;
+    private final List<ChangeListener> changeListeners = new CopyOnWriteArrayList<>();
+
+    public void addChangeListener(ChangeListener listener) {
+        changeListeners.add(listener);
+    }
+    public void restore(List<UserProfile> values) { users.clear(); users.addAll(values); }
 
     public UserManager() {
+        this(true);
+    }
+
+    public UserManager(boolean seed) {
         factory = new UserFactory(this);
-        populate();
+        if (seed) users.addAll(UserFactory.initialUsers());
     }
 
     public UserFactory factory(){
@@ -25,6 +35,7 @@ public class UserManager {
 
     void addUser(UserProfile user) {
         users.add(user);
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public Stream<UserProfile> getUsers() {
@@ -36,13 +47,4 @@ public class UserManager {
         return users.stream().filter(u -> u.id().equals(id)).findFirst();
     }
 
-    private void populate() {
-        factory.createUser("Alice", new Location("Biot", "Route des Colles", 930));
-        factory.createUser("Bob", new Location("Nice", "Avenue Valrose", 28));
-        factory.createUser("Diana", new Location("Biot", "Route des Colles", 930));
-        factory.createUser("Ethan", new Location("Nice", "Avenue Valrose", 28));
-        factory.createUser("Gabriel", new Location("Antibes", "Boulevard Albert 1er", 12));
-        factory.createUser("Hannah", new Location("Antibes", "Avenue Robert Soleau", 45));
-        factory.createUser("Ivan", new Location("Antibes", "Chemin des Combes", 7));
-    }
 }

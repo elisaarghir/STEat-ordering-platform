@@ -8,10 +8,8 @@ import java.util.Map;
 public final class Ps7AddressMapper {
 
     static final Map<String, String> POSTAL_CODES = Map.of(
-            "antibes", "06600",
-            "biot", "06410",
-            "nice", "06000",
-            "valbonne", "06560"
+            "caluire-et-cuire", "69300",
+            "lyon", "69007"
     );
 
     private Ps7AddressMapper() {}
@@ -25,6 +23,8 @@ public final class Ps7AddressMapper {
         if (postalCode == null) {
             throw new IllegalArgumentException("No postal code known for the city " + location.city());
         }
-        return new Ps7Address(String.valueOf(location.number()), location.road().trim(), postalCode, location.city().trim());
+        String streetNumber = location.number() > 0 ? String.valueOf(location.number()) : "";
+        return new Ps7Address(streetNumber, location.road().trim(), postalCode, location.city().trim(),
+                location.latitude(), location.longitude());
     }
 }

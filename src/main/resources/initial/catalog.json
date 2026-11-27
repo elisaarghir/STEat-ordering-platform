@@ -1,0 +1,93 @@
+[
+  {
+    "id": "f2be5e8c-30cc-5f52-8230-d5bc9eb09c59",
+    "name": "Pasta Palace",
+    "restaurantType": "RESTAURANT",
+    "location": {
+      "city": "Caluire-et-Cuire",
+      "road": "Rue Pasteur",
+      "number": 0,
+      "latitude": 45.790296,
+      "longitude": 4.841807
+    },
+    "dishes": [
+      {
+        "name": "Spaghetti Carbonara",
+        "cost": 12,
+        "description": "Classic Italian pasta with creamy sauce",
+        "preparationTime": 15,
+        "category": "MAIN"
+      },
+      {
+        "name": "Tiramisu",
+        "cost": 6,
+        "description": "Traditional homemade Italian dessert",
+        "preparationTime": 10,
+        "category": "DESSERT"
+      }
+    ]
+  },
+  {
+    "id": "d2c63d79-9ea9-5a08-a206-5cf8371dae42",
+    "name": "Burger Kung",
+    "restaurantType": "RESTAURANT",
+    "location": {
+      "city": "Lyon",
+      "road": "Avenue Leclerc",
+      "number": 0,
+      "latitude": 45.744016,
+      "longitude": 4.829962
+    },
+    "dishes": [
+      {
+        "name": "Cheeseburger",
+        "cost": 10,
+        "description": "Juicy beef patty with melted cheddar",
+        "preparationTime": 12,
+        "category": "MAIN"
+      },
+      {
+        "name": "French Fries",
+        "cost": 4,
+        "description": "Crispy golden fries with sea salt",
+        "preparationTime": 5,
+        "category": "OTHER"
+      }
+    ]
+  },
+  {
+    "id": "0e20bb5c-ed2f-50e6-bad7-27c10869420f",
+    "name": "Falafel",
+    "restaurantType": "RESTAURANT",
+    "location": {
+      "city": "Caluire-et-Cuire",
+      "road": "Rue Abbé Lemire",
+      "number": 0,
+      "latitude": 45.787994,
+      "longitude": 4.846837
+    },
+    "dishes": [
+      {
+        "name": "Falafel Sandwich",
+        "cost": 7,
+        "description": "Traditional pita filled with falafel balls, hummus, lettuce, tomato, and tahini",
+        "preparationTime": 5,
+        "category": "MAIN"
+      },
+      {
+        "name": "Falafel Plate",
+        "cost": 11,
+        "description": "Servings of falafel with hummus, tabbouleh salad, warm pita bread, and sauce",
+        "preparationTime": 7,
+        "category": "MAIN"
+      },
+      {
+        "name": "Lemon juice",
+        "cost": 3,
+        "description": "Refreshing cold lemon juice",
+        "preparationTime": 1,
+        "category": "DRINK"
+      }
+    ]
+  }
+]

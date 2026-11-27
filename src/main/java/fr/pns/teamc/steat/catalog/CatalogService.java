@@ -1,74 +1,37 @@
 package fr.pns.teamc.steat.catalog;
 
-import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.other.ChangeListener;
 import fr.pns.teamc.steat.user.UserProfile;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 public class CatalogService {
 
     private final Map<UUID, Restaurant> restaurants = new HashMap<>();
     private Catalog catalog;
+    private final List<ChangeListener> changeListeners = new CopyOnWriteArrayList<>();
 
-    public CatalogService(boolean toPopulate){
-        if (toPopulate)
-            populate();
+    public void addChangeListener(ChangeListener listener) {
+        changeListeners.add(listener);
+    }
+    public void restore(List<Restaurant> values) {
+        restaurants.clear();
+        values.forEach(r -> restaurants.put(r.getId(), r));
+        updateCatalog();
     }
 
-    private void populate() {
-        // 1. Create sample restaurants
-
-        Restaurant restaurant1 = new Restaurant("Pasta Palace", new Location(
-                "Antibes", "Boulevard Albert 1er", 10
-        ));
-
-        Restaurant restaurant2 = new Restaurant("Burger Kung", new Location(
-                "Valbonne", "Route des Dolines", 2400
-        ));
-
-        Restaurant restaurant3 = new Restaurant("Falafel", new Location(
-                "Antibes", "rue d'Aubernon", 1
-        ));
-
-        restaurant1.addDish(new Dish("Spaghetti Carbonara", 12, "Classic Italian pasta with creamy sauce", 15, DishCategory.MAIN));
-        restaurant1.addDish(new Dish("Tiramisu", 6, "Traditional homemade Italian dessert", 10, DishCategory.DESSERT));
-
-        restaurant2.addDish(new Dish("Cheeseburger", 10, "Juicy beef patty with melted cheddar", 12, DishCategory.MAIN));
-        restaurant2.addDish(new Dish("French Fries", 4, "Crispy golden fries with sea salt", 5, DishCategory.OTHER));
-
-        restaurant3.addDish(new Dish(
-                "Falafel Sandwich",
-                7,
-                "Traditional pita filled with falafel balls, hummus, lettuce, tomato, and tahini",
-                5,
-                DishCategory.MAIN
-        ));
-
-        restaurant3.addDish(new Dish(
-                "Falafel Plate",
-                11,
-                "Servings of falafel with hummus, tabbouleh salad, warm pita bread, and sauce",
-                7,
-                DishCategory.MAIN
-        ));
-
-        restaurant3.addDish(new Dish(
-                "Lemon juice",
-                3,
-                "Refreshing cold lemon juice",
-                1,
-                DishCategory.DRINK
-        ));
-
-        addRestaurant(restaurant1);
-        addRestaurant(restaurant2);
-        addRestaurant(restaurant3);
-
+    public CatalogService(boolean withInitialData) {
+        if (withInitialData) for (var data : fr.pns.teamc.steat.persistence.JsonFile.readResource(
+                "/initial/catalog.json", RestaurantInfos[].class)) {
+            var restaurant = new Restaurant(data.id(), data.name(), data.restaurantType(), data.location());
+            data.dishes().forEach(restaurant::addDish);
+            restaurants.put(restaurant.getId(), restaurant);
+        }
         updateCatalog();
     }
 
@@ -138,6 +101,7 @@ public class CatalogService {
 
     private void updateCatalog(){
         this.catalog = new Catalog(restaurants.values().stream().map(RestaurantInfos::from));
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
 
@@ -151,6 +115,7 @@ public class CatalogService {
             throw new IllegalArgumentException("This restaurant doesn't exist");
         }
         restaurant.addDiscount(amount);
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public void addLoyaltyDiscount(UserProfile staff, int amount, int nbPreviousOrder){
@@ -163,5 +128,6 @@ public class CatalogService {
             throw new IllegalArgumentException("This restaurant doesn't exist");
         }
         restaurant.addLoyaltyDiscount(amount,nbPreviousOrder);
+        changeListeners.forEach(ChangeListener::onChange);
     }
 }

@@ -719,7 +719,7 @@ class OrderControllerTest {
     }
 
     private Restaurant restaurantWithPolicy(CapacityPolicy capacityPolicy) {
-        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Biot", "Route des Colles", 930));
+        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
         configuredRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
         configuredRestaurant.setCapacityPolicy(capacityPolicy);
         return configuredRestaurant;
@@ -735,7 +735,7 @@ class OrderControllerTest {
         return app;
     }
 
-    private static final Location CAMPUS = new Location("Biot", "Route des Colles", 930);
+    private static final Location CAMPUS = new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034);
 
     private void validate(Order order) {
         order.setDeliveryTime(LocalTime.of(12, 30));
@@ -840,7 +840,7 @@ class OrderControllerTest {
     @Test
     void testChooseAPreRecordedDeliveryLocation() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        Location campus = new Location("Biot", "Route des Colles", 930);
+        Location campus = new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034);
         when(deliveryService.getDeliveryLocations()).thenReturn(List.of(campus));
         Order order = new Order(pizzeria);
 
@@ -852,7 +852,7 @@ class OrderControllerTest {
     @Test
     void testChooseAnUnknownDeliveryLocationIsRefused() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034)));
         OrderController controller = controllerWith(deliveryService);
         Order order = new Order(pizzeria);
         Location unknown = new Location("Paris", "Rue de Rivoli", 1);
@@ -867,7 +867,7 @@ class OrderControllerTest {
     private Order orderReadyForValidation(OrderController controller) {
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+        controller.chooseDeliveryLocation(order, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
         controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
         return order;
     }
@@ -875,7 +875,7 @@ class OrderControllerTest {
     private DeliveryService deliveryServiceWithChoices() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         when(deliveryService.getAvailableSlots(any(), any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
-        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930), new Location("Nice", "Avenue Valrose", 28)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034), new Location("Caluire-et-Cuire", "Rue de Margnolles", 0, 45.787870, 4.843133)));
         return deliveryService;
     }
 
@@ -910,7 +910,7 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+        controller.chooseDeliveryLocation(order, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
 
@@ -951,12 +951,12 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = orderReadyForValidation(controller);
         controller.validateOrder(order);
-        Location otherLocation = new Location("Nice", "Avenue Valrose", 28);
+        Location otherLocation = new Location("Caluire-et-Cuire", "Rue de Margnolles", 0, 45.787870, 4.843133);
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> controller.chooseDeliveryLocation(order, otherLocation));
 
         assertEquals("The delivery details cannot be changed after validation", exception.getMessage());
-        assertEquals(new Location("Biot", "Route des Colles", 930), order.getDeliveryLocation());
+        assertEquals(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034), order.getDeliveryLocation());
     }
 }
