@@ -1,6 +1,7 @@
 package fr.pns.teamc.steat.server.httphandlers;
 
 import com.sun.net.httpserver.HttpExchange;
+import fr.pns.teamc.steat.delivery.ps7.Ps7Exception;
 import fr.pns.teamc.steat.server.JaxsonUtils;
 
 import java.io.IOException;
@@ -45,6 +46,9 @@ final class HttpRequests {
             router.route(exchange, method, sub);
         } catch (ApiException e) {
             HttpResponses.sendError(exchange, e.status, e.getMessage());
+        } catch (Ps7Exception e) {
+            logger.log(Level.WARNING, "PS7 error: " + e.getMessage());
+            HttpResponses.sendError(exchange, 502, "The delivery service could not answer: " + e.getMessage());
         } catch (IllegalStateException e) {
             HttpResponses.sendError(exchange, 409, e.getMessage());
         } catch (IllegalArgumentException e) {
