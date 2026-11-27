@@ -89,5 +89,61 @@
         "category": "DRINK"
       }
     ]
+  },
+  {
+    "id": "0eb1ca00-04dd-5404-852e-8229a5a3228e",
+    "name": "PolyPizza",
+    "restaurantType": "RESTAURANT",
+    "location": {
+      "city": "Lyon",
+      "road": "Rue du Campus",
+      "number": 1,
+      "latitude": 45.767363,
+      "longitude": 4.834921
+    },
+    "dishes": [
+      {
+        "name": "Spaghetti Carbonara",
+        "cost": 12,
+        "description": "Classic Italian pasta with creamy sauce, crisp guanciale & pecorino",
+        "preparationTime": 15,
+        "category": "MAIN"
+      },
+      {
+        "name": "Margarita",
+        "cost": 8,
+        "description": "Classic Italian margarita with San Marzano tomato & fior di latte",
+        "preparationTime": 5,
+        "category": "MAIN"
+      },
+      {
+        "name": "Tiramisu",
+        "cost": 5,
+        "description": "Homemade espresso savoiardi, mascarpone cream & dark cocoa powder",
+        "preparationTime": 2,
+        "category": "DESSERT"
+      },
+      {
+        "name": "Pizza Diavola",
+        "cost": 11,
+        "description": "Spicy calabrese salami, fior di latte, roasted chili flakes & basil oil",
+        "preparationTime": 7,
+        "category": "MAIN"
+      },
+      {
+        "name": "Truffle Tagliatelle",
+        "cost": 14,
+        "description": "Artisanal fresh egg pasta, black truffle cream & aged parmigiano",
+        "preparationTime": 12,
+        "category": "MAIN"
+      },
+      {
+        "name": "Panna Cotta",
+        "cost": 5,
+        "description": "Velvety bourbon vanilla cream topped with tart wild raspberry coulis",
+        "preparationTime": 1,
+        "category": "DESSERT"
+      }
+    ]
   }
 ]
