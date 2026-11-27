@@ -8,12 +8,8 @@ import java.util.Map;
 public final class Ps7AddressMapper {
 
     static final Map<String, String> POSTAL_CODES = Map.of(
-            "antibes", "06600",
-            "biot", "06410",
             "caluire-et-cuire", "69300",
-            "lyon", "69007",
-            "nice", "06000",
-            "valbonne", "06560"
+            "lyon", "69007"
     );
 
     private Ps7AddressMapper() {}

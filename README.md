@@ -10,7 +10,6 @@
 
 ## Mise en route locale
 - Lancer les tests : `mvn clean package`
-- Lancer le projet : `mvn compile exec:java`
 - HTTP server: `mvn compile exec:java@server` (port 9001).
   `GET /api/order/history/{userId}` exposes order history with PS7 delivery identifiers.
   Start PS7 to view routes on the map.
