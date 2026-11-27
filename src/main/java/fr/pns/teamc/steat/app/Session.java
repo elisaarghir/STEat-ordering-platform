@@ -97,6 +97,10 @@ public class Session {
         return APP_INSTANCE.getOrderController().getRecommendations(order);
     }
 
+    public List<Dish> getRecommendations(UserProfile user, Order order){
+        return APP_INSTANCE.getOrderController().getRecommendations(user, order);
+    }
+
     public UserProfile register(String name, Location location) {
         return APP_INSTANCE.getUserManager().factory().createUser(name, location);
     }

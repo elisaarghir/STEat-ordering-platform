@@ -21,10 +21,11 @@ import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.persistence.JsonDatabase;
 import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.LocalFallbackStrategy;
-import fr.pns.teamc.steat.recommendation.MockExternalAIServiceClient;
+import fr.pns.teamc.steat.recommendation.AIClientFactory;
 import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.ResilientRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.SuggestionValidator;
+import fr.pns.teamc.steat.recommendation.UserTasteProfileProvider;
 import fr.pns.teamc.steat.user.UserManager;
 
 import java.nio.file.Files;
@@ -68,8 +69,10 @@ public class App {
 
         SuggestionValidator validator = new SuggestionValidator(catalogService);
         recommendationStrategy = new ResilientRecommendationStrategy(
-                new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
+                new AIRecommendationStrategy(AIClientFactory.create(catalogService), validator,
+                        new UserTasteProfileProvider(orderController.getOrderSaver())),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
+        AIClientFactory.startLocalModel(); // starts Ollama and loads the model in the background (local AI only)
 
         if (dataDirectory != null) {
             new JsonDatabase(dataDirectory, catalogService, userManager, orderController.getOrderSaver());
