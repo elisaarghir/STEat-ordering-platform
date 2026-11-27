@@ -18,9 +18,9 @@ final class OrderValidation {
     }
 
     static void chooseDeliveryAndValidate(OrderController orderController, Order order, LocalDateTime evaluationTime) {
+        orderController.chooseDeliveryLocation(order, orderController.getDeliveryLocations().get(0));
         LocalTime deliveryTime = orderController.getAvailableDeliveryTimes(order, evaluationTime).get(0);
         orderController.chooseDeliveryTime(order, deliveryTime, evaluationTime);
-        orderController.chooseDeliveryLocation(order, orderController.getDeliveryLocations().get(0));
         orderController.validateOrder(order);
     }
 }

@@ -753,13 +753,40 @@ class OrderControllerTest {
     void testAvailableDeliveryTimesComeFromTheDeliveryService() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
+        order.setDeliveryLocation(CAMPUS);
 
         List<LocalTime> times = controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
 
         assertEquals(List.of(LocalTime.of(12, 30)), times);
+    }
+
+    @Test
+    void testAvailableDeliveryTimesNeedTheDeliveryLocation() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        OrderController controller = controllerWith(deliveryService);
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> controller.getAvailableDeliveryTimes(order, evaluationTime));
+
+        assertEquals("Choose the delivery location before the delivery time", exception.getMessage());
+        verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    void testChooseADeliveryTimeBeforeTheLocationIsRefused() {
+        OrderController controller = controllerWith(mock(DeliveryService.class));
+        Order order = new Order(pizzeria);
+        LocalTime time = LocalTime.of(12, 30);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+
+        assertThrows(IllegalStateException.class, () -> controller.chooseDeliveryTime(order, time, evaluationTime));
+        assertNull(order.getDeliveryTime());
     }
 
     @Test
@@ -771,11 +798,12 @@ class OrderControllerTest {
         pizzeria.setCapacityPolicy(capacityPolicy);
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
+        order.setDeliveryLocation(CAMPUS);
         when(capacityPolicy.getPreparationTime(order, pizzeria, evaluationTime)).thenReturn(readyAt);
 
         controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
 
-        verify(deliveryService).getAvailableSlots(pizzeria, readyAt);
+        verify(deliveryService).getAvailableSlots(pizzeria, CAMPUS, readyAt);
         verify(capacityPolicy, never()).reservePreparation(any(), any(), any());
     }
 
@@ -783,8 +811,9 @@ class OrderControllerTest {
     void testChooseAnAvailableDeliveryTime() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
         Order order = new Order(pizzeria);
+        order.setDeliveryLocation(CAMPUS);
 
         controllerWith(deliveryService).chooseDeliveryTime(order, LocalTime.of(13, 0), evaluationTime);
 
@@ -795,9 +824,10 @@ class OrderControllerTest {
     void testChooseAnUnavailableDeliveryTimeIsRefused() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
         OrderController controller = controllerWith(deliveryService);
         Order order = new Order(pizzeria);
+        order.setDeliveryLocation(CAMPUS);
         LocalTime unavailable = LocalTime.of(3, 0);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
@@ -837,14 +867,14 @@ class OrderControllerTest {
     private Order orderReadyForValidation(OrderController controller) {
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
         controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
         return order;
     }
 
     private DeliveryService deliveryServiceWithChoices() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        when(deliveryService.getAvailableSlots(any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        when(deliveryService.getAvailableSlots(any(), any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
         when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930), new Location("Nice", "Avenue Valrose", 28)));
         return deliveryService;
     }
@@ -893,7 +923,7 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
+        order.setDeliveryTime(LocalTime.of(12, 30));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
 

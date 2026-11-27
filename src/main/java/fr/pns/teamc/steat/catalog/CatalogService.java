@@ -24,11 +24,11 @@ public class CatalogService {
         // 1. Create sample restaurants
 
         Restaurant restaurant1 = new Restaurant("Pasta Palace", new Location(
-                "Antibes", "road of cats", 23
+                "Antibes", "Boulevard Albert 1er", 10
         ));
 
         Restaurant restaurant2 = new Restaurant("Burger Kung", new Location(
-                "Valbonne", "avenue des Chomps Elisé", 4565
+                "Valbonne", "Route des Dolines", 2400
         ));
 
         Restaurant restaurant3 = new Restaurant("Falafel", new Location(
