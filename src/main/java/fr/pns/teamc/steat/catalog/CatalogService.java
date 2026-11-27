@@ -24,15 +24,15 @@ public class CatalogService {
         // 1. Create sample restaurants
 
         Restaurant restaurant1 = new Restaurant("Pasta Palace", new Location(
-                "Antibes", "road of cats", 23
+                "Caluire-et-Cuire", "Rue Pasteur", 0, 45.790296, 4.841807
         ));
 
         Restaurant restaurant2 = new Restaurant("Burger Kung", new Location(
-                "Valbonne", "avenue des Chomps Elisé", 4565
+                "Lyon", "Avenue Leclerc", 0, 45.744016, 4.829962
         ));
 
         Restaurant restaurant3 = new Restaurant("Falafel", new Location(
-                "Antibes", "rue d'Aubernon", 1
+                "Caluire-et-Cuire", "Rue Abbé Lemire", 0, 45.787994, 4.846837
         ));
 
         restaurant1.addDish(new Dish("Spaghetti Carbonara", 12, "Classic Italian pasta with creamy sauce", 15, DishCategory.MAIN));
