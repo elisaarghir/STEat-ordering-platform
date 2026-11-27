@@ -7,12 +7,15 @@ import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.ps7.HttpDeliveryService;
 import fr.pns.teamc.steat.delivery.ps7.Ps7Client;
+import fr.pns.teamc.steat.delivery.ps7.Ps7Exception;
 import fr.pns.teamc.steat.delivery.ps7.Ps7Job;
+import fr.pns.teamc.steat.monitoring.AdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.Alert;
 import fr.pns.teamc.steat.monitoring.AlertType;
 import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
+import fr.pns.teamc.steat.monitoring.MultiAdministratorNotifier;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.order.OrderSaver;
 import io.cucumber.java.en.Given;
@@ -46,14 +49,24 @@ public class MonitorPs7DeliveriesStepdefs {
     private final Map<String, Ps7Job> jobs = new HashMap<>();
     private final Map<String, DeliveryStatus> finalStatuses = new HashMap<>();
     private final List<Alert> alerts = new ArrayList<>();
+    private final List<Alert> logAlerts = new ArrayList<>();
     private HttpDeliveryService deliveryService;
     private FailureRateRule failureRateRule;
     private OrderSaver savedOrders = new OrderSaver();
     private String deliveryId;
+    private boolean ps7Down;
+    private boolean monitoringDown;
+    private boolean adminPageDown;
+    private boolean serverLogDown;
 
     @Given("STEat follows the deliveries of PS7")
     public void steatFollowsTheDeliveriesOfPs7() {
-        when(ps7.getOrder(anyString())).thenAnswer(call -> jobs.get(call.<String>getArgument(0)));
+        when(ps7.getOrder(anyString())).thenAnswer(call -> {
+            if (ps7Down) {
+                throw new Ps7Exception(0, "PS7 is not reachable");
+            }
+            return jobs.get(call.<String>getArgument(0));
+        });
         startSteat();
     }
 
@@ -61,7 +74,31 @@ public class MonitorPs7DeliveriesStepdefs {
         deliveryService = new HttpDeliveryService(ps7, clock);
         failureRateRule = new FailureRateRule(clock);
         App.restoreFailureRate(failureRateRule, savedOrders);
-        deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(clock), failureRateRule), alerts::add));
+        AdministratorNotifier serverLog = alert -> {
+            if (serverLogDown) {
+                throw new IllegalStateException("The server log cannot be written");
+            }
+            logAlerts.add(alert);
+        };
+        AdministratorNotifier adminPage = alert -> {
+            if (adminPageDown) {
+                throw new IllegalStateException("The alerts of the admin page cannot be recorded");
+            }
+            alerts.add(alert);
+        };
+        DeliveryMonitor monitor = new DeliveryMonitor(List.of(new DelayRule(clock), failureRateRule),
+                new MultiAdministratorNotifier(List.of(serverLog, adminPage)));
+        deliveryService.addDeliveryListener(new DeliveryEventListener() {
+            public void onDeliveryUpdate(DeliveryEvent event) {
+                checkMonitoring();
+                monitor.onDeliveryUpdate(event);
+            }
+
+            public void onDeliveryFailure(DeliveryEvent event) {
+                checkMonitoring();
+                monitor.onDeliveryFailure(event);
+            }
+        });
         deliveryService.addDeliveryListener(new DeliveryEventListener() {
             public void onDeliveryUpdate(DeliveryEvent event) {
                 finalStatuses.put(event.infos().deliveryId(), event.status());
@@ -71,6 +108,12 @@ public class MonitorPs7DeliveriesStepdefs {
                 finalStatuses.put(event.infos().deliveryId(), event.status());
             }
         });
+    }
+
+    private void checkMonitoring() {
+        if (monitoringDown) {
+            throw new IllegalStateException("The delivery monitoring is down");
+        }
     }
 
     private String startDelivery(LocalTime promisedTime) {
@@ -113,6 +156,7 @@ public class MonitorPs7DeliveriesStepdefs {
         }
         deliveryService.pollOnce();
         alerts.clear();
+        logAlerts.clear();
     }
 
     @When("PS7 reports that the courier could not find the client")
@@ -136,6 +180,7 @@ public class MonitorPs7DeliveriesStepdefs {
     @When("STEat restarts")
     public void steatRestarts() {
         alerts.clear();
+        logAlerts.clear();
         startSteat();
     }
 
@@ -162,5 +207,55 @@ public class MonitorPs7DeliveriesStepdefs {
     public void theFailureRateIsPercent(int rate) {
         assertEquals(rate, failureRateRule.rate(), 0.01);
         assertTrue(failureRateRule.isAboveThreshold());
+    }
+
+    @Given("the delivery monitoring is down")
+    public void theDeliveryMonitoringIsDown() {
+        monitoringDown = true;
+    }
+
+    @Given("the alerts of the admin page cannot be recorded")
+    public void theAlertsOfTheAdminPageCannotBeRecorded() {
+        adminPageDown = true;
+    }
+
+    @Given("the server log cannot write the alerts")
+    public void theServerLogCannotWriteTheAlerts() {
+        serverLogDown = true;
+    }
+
+    @Given("PS7 does not answer")
+    public void ps7DoesNotAnswer() {
+        ps7Down = true;
+    }
+
+    @When("the courier could not find the client")
+    public void theCourierCouldNotFindTheClient() {
+        ps7ReportsThatTheCourierCouldNotFindTheClient();
+    }
+
+    @When("PS7 answers again")
+    public void ps7AnswersAgain() {
+        ps7Down = false;
+        deliveryService.pollOnce();
+    }
+
+    @Then("the delivery is still in progress")
+    public void theDeliveryIsStillInProgress() {
+        assertEquals(DeliveryStatus.IN_PROGRESS, finalStatuses.get(deliveryId));
+    }
+
+    @Then("the server log receives a {string} alert")
+    public void theServerLogReceivesAAlert(String type) {
+        assertEquals(1, logAlerts.size());
+        assertEquals(AlertType.valueOf(type), logAlerts.get(0).type());
+        assertEquals(deliveryId, logAlerts.get(0).deliveryId());
+    }
+
+    @Then("the admin page receives a {string} alert")
+    public void theAdminPageReceivesAAlert(String type) {
+        assertEquals(1, alerts.size());
+        assertEquals(AlertType.valueOf(type), alerts.get(0).type());
+        assertEquals(deliveryId, alerts.get(0).deliveryId());
     }
 }
