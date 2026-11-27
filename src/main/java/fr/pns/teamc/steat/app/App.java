@@ -49,7 +49,9 @@ public class App {
 
     private App() {
         deliveryService = createDeliveryService();
-        paymentService = new ExternalPaymentService();
+        paymentService = "random".equalsIgnoreCase(System.getProperty("steat.payment"))
+                ? new ExternalPaymentService()
+                : new ExternalPaymentService(new Random(), true);
         orderController = new OrderController(this);
         Path dataDirectory = Boolean.getBoolean("steat.persistence")
                 ? Path.of(System.getProperty("steat.dataDir", "data")) : null;
