@@ -30,9 +30,9 @@ public class ExternalDeliveryService implements DeliveryService {
             .toList();
 
     static final List<Location> CAMPUS_LOCATIONS = List.of(
-            new Location("Biot", "Route des Colles", 930),
-            new Location("Nice", "Avenue Valrose", 28),
-            new Location("Nice", "Avenue des Diables Bleus", 24)
+            new Location("Lyon", "Cours Albert Thomas", 6),
+            new Location("Lyon", "Quai Claude Bernard", 18),
+            new Location("Lyon", "Parvis Rene Descartes", 15)
     );
 
     static final double FAILURE_PROBABILITY = 0.2;

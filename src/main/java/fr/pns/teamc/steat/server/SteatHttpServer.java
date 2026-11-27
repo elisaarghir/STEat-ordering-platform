@@ -30,14 +30,22 @@ public class SteatHttpServer {
         if (System.getProperty("steat.demo") == null) {
             System.setProperty("steat.demo", "true");
         }
+        if (System.getProperty("steat.delivery") == null) {
+            System.setProperty("steat.delivery", Boolean.getBoolean("steat.a3demo") ? "mock" : "ps7");
+        }
         Session session = App.createSession();
         if (Boolean.getBoolean("steat.a3demo")) {
-            if (Boolean.getBoolean("steat.demo")) {
+            if (App.usesPs7()) {
+                logger.warning("The A3 demo history uses the simulated delivery service, it is not loaded with PS7");
+            } else if (Boolean.getBoolean("steat.demo")) {
                 DemoHistory.load(session);
             } else {
                 logger.warning("The A3 demo history needs the demo mode (steat.demo=true), it is not loaded");
             }
         }
+        logger.info(App.usesPs7()
+                ? "Deliveries are handled by PS7"
+                : "Deliveries are handled by the simulated delivery service");
         new SteatHttpServer().start(DEFAULT_PORT, session);
     }
 

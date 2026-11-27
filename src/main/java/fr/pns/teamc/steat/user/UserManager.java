@@ -37,12 +37,12 @@ public class UserManager {
     }
 
     private void populate() {
-        factory.createUser("Alice", new Location("Biot", "Route des Colles", 930));
-        factory.createUser("Bob", new Location("Nice", "Avenue Valrose", 28));
-        factory.createUser("Diana", new Location("Biot", "Route des Colles", 930));
-        factory.createUser("Ethan", new Location("Nice", "Avenue Valrose", 28));
-        factory.createUser("Gabriel", new Location("Antibes", "Boulevard Albert 1er", 12));
-        factory.createUser("Hannah", new Location("Antibes", "Avenue Robert Soleau", 45));
-        factory.createUser("Ivan", new Location("Antibes", "Chemin des Combes", 7));
+        factory.createUser("Alice", new Location("Lyon", "Cours Albert Thomas", 6));
+        factory.createUser("Bob", new Location("Lyon", "Quai Claude Bernard", 18));
+        factory.createUser("Diana", new Location("Lyon", "Cours Albert Thomas", 6));
+        factory.createUser("Ethan", new Location("Lyon", "Quai Claude Bernard", 18));
+        factory.createUser("Gabriel", new Location("Lyon", "Parvis Rene Descartes", 15));
+        factory.createUser("Hannah", new Location("Lyon", "Parvis Rene Descartes", 15));
+        factory.createUser("Ivan", new Location("Lyon", "Cours Albert Thomas", 6));
     }
 }

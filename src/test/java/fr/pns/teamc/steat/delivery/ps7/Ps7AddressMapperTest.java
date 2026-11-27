@@ -11,16 +11,16 @@ class Ps7AddressMapperTest {
 
     @Test
     void testCampusLocationGetsItsPostalCode() {
-        Ps7Address address = Ps7AddressMapper.toPs7(new Location("Biot", "Route des Colles", 930));
+        Ps7Address address = Ps7AddressMapper.toPs7(new Location("Lyon", "Cours Albert Thomas", 6));
 
-        assertEquals(new Ps7Address("930", "Route des Colles", "06410", "Biot"), address);
+        assertEquals(new Ps7Address("6", "Cours Albert Thomas", "69008", "Lyon"), address);
     }
 
     @Test
-    void testEveryCityOfTheAppHasAPostalCode() {
-        assertEquals("06600", Ps7AddressMapper.toPs7(new Location("Antibes", "Rue d'Aubernon", 1)).postalCode());
-        assertEquals("06000", Ps7AddressMapper.toPs7(new Location("Nice", "Avenue Valrose", 28)).postalCode());
-        assertEquals("06560", Ps7AddressMapper.toPs7(new Location("Valbonne", "Route des Dolines", 2400)).postalCode());
+    void testPostalCodeDependsOnTheStreet() {
+        assertEquals("69002", Ps7AddressMapper.toPs7(new Location("Lyon", "Rue Merciere", 12)).postalCode());
+        assertEquals("69005", Ps7AddressMapper.toPs7(new Location("Lyon", "Rue Saint-Jean", 5)).postalCode());
+        assertEquals("69007", Ps7AddressMapper.toPs7(new Location("Lyon", "Quai Claude Bernard", 18)).postalCode());
     }
 
     @Test
@@ -29,28 +29,30 @@ class Ps7AddressMapperTest {
                 .forEach(restaurant -> assertDoesNotThrow(() -> Ps7AddressMapper.toPs7(restaurant.getLocation()), restaurant.getName()));
         new ExternalDeliveryService().getDeliveryLocations()
                 .forEach(location -> assertDoesNotThrow(() -> Ps7AddressMapper.toPs7(location), location.road()));
+        new HttpDeliveryService(new Ps7Client("http://localhost:8000", "http://localhost:8003")).getDeliveryLocations()
+                .forEach(location -> assertDoesNotThrow(() -> Ps7AddressMapper.toPs7(location), location.road()));
     }
 
     @Test
-    void testCityIsFoundWhateverTheCase() {
-        Ps7Address address = Ps7AddressMapper.toPs7(new Location(" nICE ", " Avenue Valrose ", 28));
+    void testCityAndStreetAreFoundWhateverTheCase() {
+        Ps7Address address = Ps7AddressMapper.toPs7(new Location(" lYON ", " rue saint-jean ", 5));
 
-        assertEquals(new Ps7Address("28", "Avenue Valrose", "06000", "nICE"), address);
+        assertEquals(new Ps7Address("5", "rue saint-jean", "69005", "lYON"), address);
     }
 
     @Test
-    void testUnknownCityIsRefused() {
+    void testUnknownAddressIsRefused() {
         Location paris = new Location("Paris", "Rue de Rivoli", 1);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> Ps7AddressMapper.toPs7(paris));
 
-        assertEquals("No postal code known for the city Paris", exception.getMessage());
+        assertEquals("No postal code known for Rue de Rivoli, Paris", exception.getMessage());
     }
 
     @Test
     void testIncompleteLocationIsRefused() {
-        Location noCity = new Location(" ", "Route des Colles", 930);
-        Location noRoad = new Location("Biot", null, 930);
+        Location noCity = new Location(" ", "Rue Merciere", 12);
+        Location noRoad = new Location("Lyon", null, 12);
 
         assertThrows(IllegalArgumentException.class, () -> Ps7AddressMapper.toPs7(null));
         assertEquals("The city of the location is missing",

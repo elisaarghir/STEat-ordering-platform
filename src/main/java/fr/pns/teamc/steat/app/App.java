@@ -3,6 +3,8 @@ package fr.pns.teamc.steat.app;
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
+import fr.pns.teamc.steat.delivery.ps7.HttpDeliveryService;
+import fr.pns.teamc.steat.delivery.ps7.Ps7Client;
 import fr.pns.teamc.steat.monitoring.AdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.AlertStore;
 import fr.pns.teamc.steat.monitoring.DelayRule;
@@ -40,9 +42,7 @@ public class App {
     private App(){
         orderController = new OrderController(this);
         catalogService = new CatalogService(true);
-        deliveryService = Boolean.getBoolean("steat.demo")
-                ? new ExternalDeliveryService(new Random(), ExternalDeliveryService.ALL_DAY_SLOTS, true)
-                : new ExternalDeliveryService();
+        deliveryService = createDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager();
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
@@ -57,6 +57,23 @@ public class App {
                 new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
 
+    }
+
+    public static boolean usesPs7() {
+        return "ps7".equalsIgnoreCase(System.getProperty("steat.delivery"));
+    }
+
+    private static DeliveryService createDeliveryService() {
+        if (usesPs7()) {
+            HttpDeliveryService ps7 = new HttpDeliveryService(new Ps7Client(
+                    System.getProperty("steat.ps7.core", "http://localhost:8000"),
+                    System.getProperty("steat.ps7.order", "http://localhost:8003")));
+            ps7.startPolling();
+            return ps7;
+        }
+        return Boolean.getBoolean("steat.demo")
+                ? new ExternalDeliveryService(new Random(), ExternalDeliveryService.ALL_DAY_SLOTS, true)
+                : new ExternalDeliveryService();
     }
 
     public OrderController getOrderController(){
