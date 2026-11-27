@@ -5,9 +5,12 @@ import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
+import fr.pns.teamc.steat.delivery.BadDeliveryEvent;
+import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.monitoring.AlertStore;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
+import fr.pns.teamc.steat.monitoring.delivery.ResolutionStatus;
 import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderInfos;
@@ -19,6 +22,7 @@ import fr.pns.teamc.steat.user.UserProfile;
 import java.time.LocalTime;
 import java.util.UUID;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 public class Session {
@@ -54,6 +58,19 @@ public class Session {
 
     public boolean completeOrder(UserProfile userProfile, Order order){
         return APP_INSTANCE.getOrderController().processOrder(userProfile, order);
+    }
+
+    public void cancelOrder(OrderInfos order) {
+        APP_INSTANCE.getBadDeliveryMonitor().onBadDelivery(
+                new BadDeliveryEvent(order.deliveryInfos(), DeliveryFailureStatus.CANCELLED_BY_USER));
+    }
+
+    public boolean requestRefund(OrderInfos order) {
+        return APP_INSTANCE.getBadDeliveryMonitor().requestRefund(order.deliveryInfos().deliveryId());
+    }
+
+    public Optional<ResolutionStatus> getIncidentStatus(OrderInfos order) {
+        return APP_INSTANCE.getBadDeliveryMonitor().getStatus(order.deliveryInfos().deliveryId());
     }
 
     public UserManager getUserManager() {

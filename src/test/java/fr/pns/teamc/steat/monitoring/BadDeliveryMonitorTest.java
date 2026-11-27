@@ -1,126 +1,96 @@
 package fr.pns.teamc.steat.monitoring;
 
-import fr.pns.teamc.steat.app.App;
 import fr.pns.teamc.steat.delivery.BadDeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryInfos;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
-import fr.pns.teamc.steat.monitoring.delivery.ClientRelatedStrategy;
-import fr.pns.teamc.steat.monitoring.delivery.DeliveryCancelledByStaffStrategy;
-import fr.pns.teamc.steat.monitoring.delivery.DeliveryPointUnreachableStrategy;
+import fr.pns.teamc.steat.monitoring.delivery.ResolutionStatus;
 import fr.pns.teamc.steat.other.Location;
-import fr.pns.teamc.steat.payment.ExternalPaymentService;
-import org.junit.jupiter.api.BeforeEach;
+import fr.pns.teamc.steat.payment.PaymentService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.MockedConstruction;
-import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
-import static org.mockito.Mockito.mockConstruction;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalTime;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static fr.pns.teamc.steat.delivery.DeliveryFailureStatus.*;
+import static fr.pns.teamc.steat.monitoring.delivery.ResolutionStatus.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class BadDeliveryMonitorTest {
+    private static final String DELIVERY_ID = "delivery-1";
 
-    private App appMock;
+    private final PaymentService paymentService = mock(PaymentService.class);
+    private final BadDeliveryMonitor monitor = new BadDeliveryMonitor(paymentService);
 
-    private BadDeliveryEvent eventMock;
+    @Test
+    void closesWithoutRefundWhenTheStudentIsAbsent() {
+        report(DELIVERY_ID, CLIENT_NOT_FOUND);
 
-    private BadDeliveryMonitor badDeliveryMonitor;
-    private ExternalPaymentService paymentService;
+        assertStatus(DELIVERY_ID, CLOSED_NO_REFUND);
+        assertFalse(monitor.requestRefund(DELIVERY_ID));
+        verifyNoInteractions(paymentService);
+    }
 
-    @BeforeEach
-    void setUp() {
-        appMock = Mockito.mock(App.class);
+    @ParameterizedTest
+    @EnumSource(value = DeliveryFailureStatus.class,
+            names = {"DELIVERY_POINT_UNREACHABLE", "CANCELLED_BY_USER", "CANCELLED_BY_STAFF"})
+    void refundsTheOtherThreeCausesAutomatically(DeliveryFailureStatus cause) {
+        when(paymentService.askForRefund()).thenReturn(true);
 
-        paymentService = new ExternalPaymentService();
-        when(appMock.getPaymentService()).thenReturn(paymentService);
-        badDeliveryMonitor = new BadDeliveryMonitor(appMock);
-        eventMock = Mockito.mock(BadDeliveryEvent.class);
+        report(DELIVERY_ID, cause);
+
+        assertStatus(DELIVERY_ID, CANCELLED_REFUNDED);
+        assertFalse(monitor.requestRefund(DELIVERY_ID));
+        verify(paymentService).askForRefund();
     }
 
     @Test
-    void testOnBadDelivery_ClientNotFound() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CLIENT_NOT_FOUND);
+    void keepsTheFirstResolutionSeparatelyForEachDelivery() {
+        when(paymentService.askForRefund()).thenReturn(true);
 
-        assertDoesNotThrow(() -> badDeliveryMonitor.onBadDelivery(eventMock));
+        report(DELIVERY_ID, CANCELLED_BY_USER);
+        report(DELIVERY_ID, DELIVERY_POINT_UNREACHABLE);
+        report("delivery-2", CLIENT_NOT_FOUND);
+        report("delivery-2", CANCELLED_BY_STAFF);
+
+        assertStatus(DELIVERY_ID, CANCELLED_REFUNDED);
+        assertStatus("delivery-2", CLOSED_NO_REFUND);
+        verify(paymentService).askForRefund();
     }
 
     @Test
-    void testOnBadDelivery_CancelledByUser() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CANCELLED_BY_USER);
+    void retriesOnlyWhenTheStudentRequestsItAfterARefundFailure() {
+        when(paymentService.askForRefund()).thenReturn(false, false, true);
 
-        assertDoesNotThrow(() -> badDeliveryMonitor.onBadDelivery(eventMock));
+        report(DELIVERY_ID, DELIVERY_POINT_UNREACHABLE);
+        report(DELIVERY_ID, CANCELLED_BY_USER);
+        assertStatus(DELIVERY_ID, REFUND_FAILED);
+        verify(paymentService).askForRefund();
+
+        assertFalse(monitor.requestRefund(DELIVERY_ID));
+        assertStatus(DELIVERY_ID, REFUND_FAILED);
+        assertTrue(monitor.requestRefund(DELIVERY_ID));
+        assertStatus(DELIVERY_ID, CANCELLED_REFUNDED);
+        assertFalse(monitor.requestRefund(DELIVERY_ID));
+        verify(paymentService, times(3)).askForRefund();
     }
 
     @Test
-    void testOnBadDelivery_CancelledByStaff() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CANCELLED_BY_STAFF);
-
-        assertDoesNotThrow(() -> badDeliveryMonitor.onBadDelivery(eventMock));
+    void declinesARefundWithoutARecordedIncident() {
+        assertFalse(monitor.requestRefund(DELIVERY_ID));
+        assertTrue(monitor.getStatus(DELIVERY_ID).isEmpty());
+        verifyNoInteractions(paymentService);
     }
 
-    @Test
-    void testOnBadDelivery_DeliveryPointUnreachable() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE);
-
-        assertDoesNotThrow(() -> badDeliveryMonitor.onBadDelivery(eventMock));
+    private void report(String deliveryId, DeliveryFailureStatus cause) {
+        var location = new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0);
+        var delivery = new DeliveryInfos(LocalTime.NOON, location, deliveryId);
+        monitor.onBadDelivery(new BadDeliveryEvent(delivery, cause));
     }
 
-    @Test
-    void testClientNotFoundInstantiatesClientRelatedStrategy() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CLIENT_NOT_FOUND);
-
-        try (MockedConstruction<ClientRelatedStrategy> mocked = mockConstruction(ClientRelatedStrategy.class)) {
-            badDeliveryMonitor.onBadDelivery(eventMock);
-
-            assertEquals(1, mocked.constructed().size());
-            ClientRelatedStrategy strategyInstance = mocked.constructed().get(0);
-            verify(strategyInstance).apply(appMock);
-        }
-    }
-
-    @Test
-    void testCancelledByUserInstantiatesClientRelatedStrategy() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CANCELLED_BY_USER);
-
-        try (MockedConstruction<ClientRelatedStrategy> mocked = mockConstruction(ClientRelatedStrategy.class)) {
-            badDeliveryMonitor.onBadDelivery(eventMock);
-
-            assertEquals(1, mocked.constructed().size());
-            ClientRelatedStrategy strategyInstance = mocked.constructed().get(0);
-            verify(strategyInstance).apply(appMock);
-        }
-    }
-
-    @Test
-    void testCancelledByStaffInstantiatesDeliveryCancelledByStaffStrategy() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.CANCELLED_BY_STAFF);
-
-        try (MockedConstruction<DeliveryCancelledByStaffStrategy> mocked = mockConstruction(DeliveryCancelledByStaffStrategy.class)) {
-            badDeliveryMonitor.onBadDelivery(eventMock);
-
-            assertEquals(1, mocked.constructed().size());
-            DeliveryCancelledByStaffStrategy strategyInstance = mocked.constructed().get(0);
-            verify(strategyInstance).apply(appMock);
-        }
-    }
-
-    @Test
-    void testDeliveryPointUnreachableInstantiatesDeliveryPointUnreachableStrategy() {
-        when(eventMock.failureStatus()).thenReturn(DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE);
-
-        try (MockedConstruction<DeliveryPointUnreachableStrategy> mocked = mockConstruction(DeliveryPointUnreachableStrategy.class)) {
-            badDeliveryMonitor.onBadDelivery(eventMock);
-
-            assertEquals(1, mocked.constructed().size());
-            DeliveryPointUnreachableStrategy strategyInstance = mocked.constructed().get(0);
-            verify(strategyInstance).apply(appMock);
-        }
+    private void assertStatus(String deliveryId, ResolutionStatus expected) {
+        assertEquals(expected, monitor.getStatus(deliveryId).orElseThrow());
     }
 }
