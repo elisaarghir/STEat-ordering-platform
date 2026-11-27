@@ -29,10 +29,19 @@
   - Limit: the major delay that can not be shown live 
 
 ## Ezedine BARATLI — AI3*
-- My commits appear under the name(s) / address(es):
+- My commits appear under the name(s) / address(es): Ezedine-Baratli <ezedine.baratli@etu.unice.fr>
 - Demo in 3 steps (what we will see on screen):
+  1. Front: open the PolyPizza menu and add a dish to the cart → a "Suggestions" block shows dishes chosen by a local AI model (Ollama, llama3.2). The STEat log shows `AI answer: [...] -> kept: [...]`. A click on "+" adds the suggestion to the cart.
+  2. Stop Ollama and add another dish → suggestions still appear, computed by the local fallback from the past orders. The log shows a warning, the customer sees no error.
+  3. Cucumber / JUnit: the AI answer is too slow (timeout 2 s) or invalid (dish of another restaurant, duplicate, invented name) → it is discarded or replaced by the fallback, and the order is never blocked.
 - What does not work or is simulated:
+  - The AI is a small local model (no commercial service); its choice is not deterministic and the demo restaurants have few dishes, so it often has little choice.
+  - The first recommendation after a long idle time can use the fallback while the model loads (the backend warms it up at startup to limit this).
+  - The user habits (past orders, average price) are sent to the AI, but their effect is hard to see on screen with the demo data.
+  - "Active dish" in the requirement is simplified to "dish present in the menu".
 - (optional) 1 design choice I am proud of, 1 known limit:
+  - Choice: the AI is treated as an untrusted external service: the model only answers with numbers from a list of candidate dishes, the answer is validated (same restaurant, max 2 dishes, one per category), and a timeout + fallback guarantees the order always works.
+  - Limit: the quality of the suggestions depends on a small model and on the amount of dishes and past orders, which is low in the demo data.
 
 ## Amine BOUROUINA — R5*
 - My commits appear under the name(s) / address(es):
