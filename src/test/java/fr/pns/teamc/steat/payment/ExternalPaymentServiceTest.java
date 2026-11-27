@@ -30,6 +30,25 @@ class ExternalPaymentServiceTest {
     }
 
     @Test
+    void testPaymentAlwaysAccepted() {
+        Random random = mock(Random.class);
+        PaymentService paymentService = new ExternalPaymentService(random, true);
+
+        assertTrue(paymentService.requestPayment());
+        assertTrue(paymentService.requestPayment());
+        verify(random, never()).nextBoolean();
+    }
+
+    @Test
+    void testRefundStaysRandomWhenPaymentsAreAlwaysAccepted() {
+        Random random = mock(Random.class);
+        when(random.nextBoolean()).thenReturn(false);
+        PaymentService paymentService = new ExternalPaymentService(random, true);
+
+        assertFalse(paymentService.askForRefund());
+    }
+
+    @Test
     void testDefaultConstructor() {
         PaymentService paymentService = new ExternalPaymentService();
 

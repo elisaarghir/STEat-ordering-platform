@@ -38,6 +38,14 @@ public class OrderController {
         return APP_INSTANCE.getRecommendationStrategy().suggest(order);
     }
 
+    /** Same, but the strategy may use the habits of the user (past orders). */
+    public List<Dish> getRecommendations(UserProfile user, Order order){
+        if (order.getOrderItems().isEmpty()){
+            return List.of();
+        }
+        return APP_INSTANCE.getRecommendationStrategy().suggest(user, order);
+    }
+
     public OrderSaver getOrderSaver(){
         return orderSaver;
     }

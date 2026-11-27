@@ -345,12 +345,6 @@ class HttpDeliveryServiceTest {
     }
 
     @Test
-    void testStatusCannotBeReportedByHandWithPs7() {
-        assertThrows(IllegalStateException.class,
-                () -> service.reportDelivery("job-1", DeliveryStatus.SUCCESS, null, null));
-    }
-
-    @Test
     void testCampusLocations() {
         assertEquals(3, service.getDeliveryLocations().size());
         assertTrue(service.getDeliveryLocations().contains(campus));

@@ -207,11 +207,7 @@ public class HttpDeliveryService implements DeliveryService {
         }
     }
 
-    public DeliveryEvent reportDelivery(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason) {
-        throw new IllegalStateException("The status of the deliveries comes from PS7, it cannot be reported by hand");
-    }
-
-    void pollOnce() {
+    public void pollOnce() {
         for (Map.Entry<String, Tracked> entry : ongoing.entrySet()) {
             follow(entry.getKey(), entry.getValue());
         }

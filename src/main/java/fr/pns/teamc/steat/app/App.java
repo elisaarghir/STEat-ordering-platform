@@ -3,10 +3,10 @@ package fr.pns.teamc.steat.app;
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
-import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.delivery.ps7.HttpDeliveryService;
 import fr.pns.teamc.steat.delivery.ps7.Ps7Client;
 import fr.pns.teamc.steat.monitoring.AdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.Alert;
 import fr.pns.teamc.steat.monitoring.AlertStore;
 import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
@@ -15,16 +15,19 @@ import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.MultiAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
 import fr.pns.teamc.steat.persistence.JsonDatabase;
+import fr.pns.teamc.steat.persistence.JsonFile;
 import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.LocalFallbackStrategy;
-import fr.pns.teamc.steat.recommendation.MockExternalAIServiceClient;
+import fr.pns.teamc.steat.recommendation.AIClientFactory;
 import fr.pns.teamc.steat.recommendation.RecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.ResilientRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.SuggestionValidator;
+import fr.pns.teamc.steat.recommendation.UserTasteProfileProvider;
 import fr.pns.teamc.steat.user.UserManager;
 
 import java.nio.file.Files;
@@ -41,6 +44,7 @@ public class App {
     private final CatalogService catalogService;
     private final DeliveryService deliveryService;
     private final PaymentService paymentService;
+    private final BadDeliveryMonitor badDeliveryMonitor;
     private final UserManager userManager;
     private final RecommendationStrategy recommendationStrategy;
     private final FailureRateRule failureRateRule;
@@ -48,7 +52,9 @@ public class App {
 
     private App() {
         deliveryService = createDeliveryService();
-        paymentService = new ExternalPaymentService();
+        paymentService = "random".equalsIgnoreCase(System.getProperty("steat.payment"))
+                ? new ExternalPaymentService()
+                : new ExternalPaymentService(new Random(), true);
         orderController = new OrderController(this);
         Path dataDirectory = Boolean.getBoolean("steat.persistence")
                 ? Path.of(System.getProperty("steat.dataDir", "data")) : null;
@@ -56,20 +62,25 @@ public class App {
         catalogService = new CatalogService(seed);
         userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
-        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
+        badDeliveryMonitor = new BadDeliveryMonitor(paymentService);
+        deliveryService.addBadDeliveryListener(badDeliveryMonitor);
         failureRateRule = new FailureRateRule();
-        alertStore = new AlertStore();
+        alertStore = dataDirectory == null ? new AlertStore()
+                : new AlertStore(new JsonFile<>(dataDirectory.resolve("alerts.json"), Alert[].class));
         AdministratorNotifier notifier = new MultiAdministratorNotifier(List.of(new LoggerAdministratorNotifier(), alertStore));
         deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), failureRateRule), notifier));
 
         SuggestionValidator validator = new SuggestionValidator(catalogService);
         recommendationStrategy = new ResilientRecommendationStrategy(
-                new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
+                new AIRecommendationStrategy(AIClientFactory.create(catalogService), validator,
+                        new UserTasteProfileProvider(orderController.getOrderSaver())),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
+        AIClientFactory.startLocalModel(); // starts Ollama and loads the model in the background (local AI only)
 
         if (dataDirectory != null) {
             new JsonDatabase(dataDirectory, catalogService, userManager, orderController.getOrderSaver());
         }
+        restoreFailureRate(failureRateRule, orderController.getOrderSaver());
         if (deliveryService instanceof HttpDeliveryService ps7) {
             resumeDeliveries(ps7, orderController.getOrderSaver());
         }
@@ -87,21 +98,25 @@ public class App {
         return resumed;
     }
 
-    public static boolean usesPs7() {
-        return "ps7".equalsIgnoreCase(System.getProperty("steat.delivery"));
+    public static int restoreFailureRate(FailureRateRule rule, OrderSaver orders) {
+        List<DeliveryStatus> finished = orders.all().stream()
+                .map(OrderInfos::deliveryStatus)
+                .filter(status -> status == DeliveryStatus.SUCCESS || status == DeliveryStatus.FAILED)
+                .toList();
+        rule.restore(finished);
+        if (!finished.isEmpty()) {
+            LOGGER.info("Failure rate restored from " + rule.deliveries() + " saved deliveries: "
+                    + rule.failures() + " failed (" + rule.rate() + "%)");
+        }
+        return rule.deliveries();
     }
 
     private static DeliveryService createDeliveryService() {
-        if (usesPs7()) {
-            HttpDeliveryService ps7 = new HttpDeliveryService(new Ps7Client(
-                    System.getProperty("steat.ps7.core", "http://localhost:8000"),
-                    System.getProperty("steat.ps7.order", "http://localhost:8003")));
-            ps7.startPolling();
-            return ps7;
-        }
-        return Boolean.getBoolean("steat.demo")
-                ? new ExternalDeliveryService(new Random(), ExternalDeliveryService.ALL_DAY_SLOTS, true)
-                : new ExternalDeliveryService();
+        HttpDeliveryService ps7 = new HttpDeliveryService(new Ps7Client(
+                System.getProperty("steat.ps7.core", "http://localhost:8000"),
+                System.getProperty("steat.ps7.order", "http://localhost:8003")));
+        ps7.startPolling();
+        return ps7;
     }
 
     public OrderController getOrderController(){
@@ -110,6 +125,7 @@ public class App {
     public CatalogService getCatalogService(){return catalogService;}
     public DeliveryService getDeliveryService(){return deliveryService;}
     public PaymentService getPaymentService(){return paymentService;}
+    public BadDeliveryMonitor getBadDeliveryMonitor() { return badDeliveryMonitor; }
     public UserManager getUserManager(){return userManager;}
     public RecommendationStrategy getRecommendationStrategy(){return recommendationStrategy;}
     public FailureRateRule getFailureRateRule(){return failureRateRule;}
