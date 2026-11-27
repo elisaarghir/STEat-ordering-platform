@@ -92,10 +92,6 @@ public class Session {
         return APP_INSTANCE.getOrderController().getOrderSaver().getOrders(userProfile);
     }
 
-    public fr.pns.teamc.steat.order.OrderSaver getOrderSaver() {
-        return APP_INSTANCE.getOrderController().getOrderSaver();
-    }
-
     public Catalog getCatalog() {
         return APP_INSTANCE.getCatalogService().getCatalog();
     }

@@ -32,8 +32,6 @@ public class SteatHttpServer {
         }
         System.setProperty("steat.persistence", "true");
         Session session = App.createSession();
-        new fr.pns.teamc.steat.persistence.JsonDatabase(session,
-                java.nio.file.Path.of(System.getProperty("steat.dataDir", "data")));
         if (Boolean.getBoolean("steat.a3demo")) {
             if (Boolean.getBoolean("steat.demo")) {
                 DemoHistory.load(session);

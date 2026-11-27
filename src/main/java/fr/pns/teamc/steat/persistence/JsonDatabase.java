@@ -1,6 +1,5 @@
 package fr.pns.teamc.steat.persistence;
 
-import fr.pns.teamc.steat.app.Session;
 import fr.pns.teamc.steat.catalog.*;
 import fr.pns.teamc.steat.capacityPolicy.*;
 import fr.pns.teamc.steat.delivery.*;
@@ -44,40 +43,44 @@ public final class JsonDatabase {
                              DeliveryStatus status, OrderTiming timing) {}
     public record Data(List<UserData> users, List<RestaurantData> restaurants, List<SavedOrder> orders) {}
 
-    private final Session session;
+    private final CatalogService catalog;
+    private final UserManager userManager;
+    private final OrderSaver orderSaver;
     private final JsonFile<Data> file;
 
-    public JsonDatabase(Session session, Path directory) {
-        this.session = session;
+    public JsonDatabase(Path directory, CatalogService catalog, UserManager userManager, OrderSaver orderSaver) {
+        this.catalog = catalog;
+        this.userManager = userManager;
+        this.orderSaver = orderSaver;
         file = new JsonFile<>(directory.resolve("coo.json"), Data.class);
         if (file.exists()) {
             var data = file.read();
-            session.getCatalogService().restore(data.restaurants().stream().map(RestaurantData::restore).toList());
-            session.getUserManager().restore(data.users().stream().map(u -> UserFactory.restore(u.id(), u.name(), u.location(),
-                    u.restaurantId() == null ? null : RestaurantInfos.from(session.getRestaurant(u.restaurantId())))).toList());
+            catalog.restore(data.restaurants().stream().map(RestaurantData::restore).toList());
+            userManager.restore(data.users().stream().map(u -> UserFactory.restore(u.id(), u.name(), u.location(),
+                    u.restaurantId() == null ? null : RestaurantInfos.from(catalog.getRestaurant(u.restaurantId())))).toList());
             restoreOrders(data.orders());
         } else {
             restoreOrders(List.of(JsonFile.readResource("/initial/orders.json", SavedOrder[].class)));
             save();
         }
-        session.getUserManager().onChange(this::save);
-        session.getCatalogService().onChange(this::save);
-        session.getOrderSaver().onChange(this::save);
+        userManager.onChange(this::save);
+        catalog.onChange(this::save);
+        orderSaver.onChange(this::save);
     }
 
     private void restoreOrders(List<SavedOrder> saved) {
-        session.getOrderSaver().restore(saved.stream().map(o -> {
-            var order = o.order().restore(session.getRestaurant(o.order().restaurantId()));
-            var user = session.getUserManager().findById(o.userId()).orElseThrow();
+        orderSaver.restore(saved.stream().map(o -> {
+            var order = o.order().restore(catalog.getRestaurant(o.order().restaurantId()));
+            var user = userManager.findById(o.userId()).orElseThrow();
             return new OrderInfos(o.deliveryInfos(), order.getOrderItems(), user, order.getRestaurant(), o.status(), o.timing());
         }).toList());
     }
 
-    public synchronized void save() {
-        var users = session.getUserManager().getUsers().map(u -> new UserData(u.id(), u.name(), u.location(),
+    private synchronized void save() {
+        var users = userManager.getUsers().map(u -> new UserData(u.id(), u.name(), u.location(),
                 u.restaurantInfos() == null ? null : u.restaurantInfos().id())).toList();
-        var restaurants = session.getCatalogService().getRestaurants().map(RestaurantData::from).toList();
-        var orders = session.getOrderSaver().all().stream().map(o -> new SavedOrder(o.deliveryInfos(), o.userProfile().id(),
+        var restaurants = catalog.getRestaurants().map(RestaurantData::from).toList();
+        var orders = orderSaver.all().stream().map(o -> new SavedOrder(o.deliveryInfos(), o.userProfile().id(),
                 o.kart().getFirst().order().snapshot(), o.deliveryStatus(), o.timing())).toList();
         file.write(new Data(users, restaurants, orders));
     }

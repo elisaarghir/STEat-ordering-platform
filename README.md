@@ -27,7 +27,7 @@ Existing local data is loaded on restart.
 The matching sample deliveries are included in PS7's initial Order data. To try the samples with an
 existing setup, use fresh data directories in both projects.
 Writes replace each file atomically; invalid JSON is reported without erasing the existing file.
-Unit tests stay in memory unless persistence is explicitly enabled; the restart tests use temporary directories.
+Unit tests stay in memory unless persistence is explicitly enabled.
 
 ## Architecture
 - `app` (Cœur) : for everything about launching the app.

@@ -14,6 +14,7 @@ import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.persistence.JsonDatabase;
 import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.LocalFallbackStrategy;
 import fr.pns.teamc.steat.recommendation.MockExternalAIServiceClient;
@@ -22,6 +23,8 @@ import fr.pns.teamc.steat.recommendation.ResilientRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.SuggestionValidator;
 import fr.pns.teamc.steat.user.UserManager;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 
@@ -37,15 +40,16 @@ public class App {
     private final FailureRateRule failureRateRule;
     private final AlertStore alertStore;
 
-    private App(){
-        orderController = new OrderController(this);
-        boolean seed = !Boolean.getBoolean("steat.persistence") || !java.nio.file.Files.exists(java.nio.file.Path.of(
-                System.getProperty("steat.dataDir", "data"), "coo.json"));
-        catalogService = new CatalogService(seed);
+    private App() {
         deliveryService = Boolean.getBoolean("steat.demo")
                 ? new ExternalDeliveryService(new Random(), ExternalDeliveryService.ALL_DAY_SLOTS, true)
                 : new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
+        orderController = new OrderController(this);
+        Path dataDirectory = Boolean.getBoolean("steat.persistence")
+                ? Path.of(System.getProperty("steat.dataDir", "data")) : null;
+        boolean seed = dataDirectory == null || !Files.exists(dataDirectory.resolve("coo.json"));
+        catalogService = new CatalogService(seed);
         userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
         deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
@@ -59,6 +63,9 @@ public class App {
                 new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
 
+        if (dataDirectory != null) {
+            new JsonDatabase(dataDirectory, catalogService, userManager, orderController.getOrderSaver());
+        }
     }
 
     public OrderController getOrderController(){
