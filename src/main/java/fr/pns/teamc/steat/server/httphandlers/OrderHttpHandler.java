@@ -97,7 +97,7 @@ public class OrderHttpHandler implements HttpHandler {
     }
 
     private void recommendations(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
-        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getRecommendations(entry.order())));
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getRecommendations(entry.user(), entry.order())));
     }
 
     private void validate(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
