@@ -1,8 +1,14 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.capacityPolicy.OpeningHours;
+import fr.pns.teamc.steat.capacityPolicy.WorkloadCapacityPolicy;
 import fr.pns.teamc.steat.other.ChangeListener;
+import fr.pns.teamc.steat.persistence.JsonFile;
 import fr.pns.teamc.steat.user.UserProfile;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,20 +25,51 @@ public class CatalogService {
     public void addChangeListener(ChangeListener listener) {
         changeListeners.add(listener);
     }
-    public void restore(List<Restaurant> values) {
+    public boolean restore(List<Restaurant> values) {
         restaurants.clear();
-        values.forEach(r -> restaurants.put(r.getId(), r));
-        updateCatalog();
-    }
-
-    public CatalogService(boolean withInitialData) {
-        if (withInitialData) for (var data : fr.pns.teamc.steat.persistence.JsonFile.readResource(
-                "/initial/catalog.json", RestaurantInfos[].class)) {
-            var restaurant = new Restaurant(data.id(), data.name(), data.restaurantType(), data.location());
-            data.dishes().forEach(restaurant::addDish);
+        var initial = List.of(initialRestaurants());
+        boolean capacityConfigured = false;
+        for (var restaurant : values) {
+            // Older databases can have different IDs for the initial restaurants.
+            if (restaurant.getCapacityPolicy() == null && initial.stream().anyMatch(data ->
+                    data.id().equals(restaurant.getId()) || data.name().equals(restaurant.getName()))) {
+                configureInitialCapacity(restaurant);
+                capacityConfigured = true;
+            }
             restaurants.put(restaurant.getId(), restaurant);
         }
         updateCatalog();
+        return capacityConfigured;
+    }
+
+    public CatalogService(boolean withInitialData) {
+        if (withInitialData) {
+            for (var data : initialRestaurants()) {
+                var restaurant = new Restaurant(data.id(), data.name(), data.restaurantType(), data.location());
+                data.dishes().forEach(restaurant::addDish);
+                configureInitialCapacity(restaurant);
+                restaurants.put(restaurant.getId(), restaurant);
+            }
+        }
+        updateCatalog();
+    }
+
+    private static RestaurantInfos[] initialRestaurants() {
+        return JsonFile.readResource("/initial/catalog.json", RestaurantInfos[].class);
+    }
+
+    private static void configureInitialCapacity(Restaurant restaurant) {
+        var schedule = restaurant.getOpeningSchedule();
+        var days = DayOfWeek.values();
+        if (Arrays.stream(days).allMatch(day -> schedule.getOpeningHours(day).isEmpty())) {
+            int configuredCooks = restaurant.getPreparationSchedule().getNumberOfCooks();
+            int cooks = configuredCooks > 0 ? configuredCooks : 2;
+            var fullDay = List.of(new OpeningHours(LocalTime.MIN, LocalTime.MAX, cooks));
+            for (var day : days) {
+                restaurant.setOpeningHours(day, fullDay);
+            }
+        }
+        restaurant.setCapacityPolicy(new WorkloadCapacityPolicy());
     }
 
     public void addRestaurant(Restaurant restaurant) {
