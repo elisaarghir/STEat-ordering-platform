@@ -8,12 +8,8 @@ import java.util.Map;
 public final class Ps7AddressMapper {
 
     static final Map<String, String> POSTAL_CODES = Map.of(
-            key("Lyon", "Rue Merciere"), "69002",
-            key("Lyon", "Rue de la Republique"), "69002",
-            key("Lyon", "Rue Saint-Jean"), "69005",
-            key("Lyon", "Quai Claude Bernard"), "69007",
-            key("Lyon", "Parvis Rene Descartes"), "69007",
-            key("Lyon", "Cours Albert Thomas"), "69008"
+            "caluire-et-cuire", "69300",
+            "lyon", "69007"
     );
 
     private Ps7AddressMapper() {}
@@ -23,14 +19,12 @@ public final class Ps7AddressMapper {
         if (location.city() == null || location.city().isBlank()) throw new IllegalArgumentException("The city of the location is missing");
         if (location.road() == null || location.road().isBlank()) throw new IllegalArgumentException("The road of the location is missing");
 
-        String postalCode = POSTAL_CODES.get(key(location.city(), location.road()));
+        String postalCode = POSTAL_CODES.get(location.city().trim().toLowerCase(Locale.ROOT));
         if (postalCode == null) {
-            throw new IllegalArgumentException("No postal code known for " + location.road() + ", " + location.city());
+            throw new IllegalArgumentException("No postal code known for the city " + location.city());
         }
-        return new Ps7Address(String.valueOf(location.number()), location.road().trim(), postalCode, location.city().trim());
-    }
-
-    private static String key(String city, String road) {
-        return city.trim().toLowerCase(Locale.ROOT) + "|" + road.trim().toLowerCase(Locale.ROOT);
+        String streetNumber = location.number() > 0 ? String.valueOf(location.number()) : "";
+        return new Ps7Address(streetNumber, location.road().trim(), postalCode, location.city().trim(),
+                location.latitude(), location.longitude());
     }
 }

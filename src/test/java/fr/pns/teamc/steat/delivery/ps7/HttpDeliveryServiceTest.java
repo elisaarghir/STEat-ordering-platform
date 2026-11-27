@@ -33,8 +33,8 @@ class HttpDeliveryServiceTest {
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
     private static final Instant NOW = LocalDateTime.of(2026, 11, 27, 11, 40).atZone(PARIS).toInstant();
 
-    private final Location falafel = new Location("Lyon", "Rue Saint-Jean", 5);
-    private final Location campus = new Location("Lyon", "Cours Albert Thomas", 6);
+    private final Location falafel = new Location("Caluire-et-Cuire", "Rue Pasteur", 0, 45.790296, 4.841807);
+    private final Location campus = HttpDeliveryService.CAMPUS_LOCATIONS.get(0);
     private final Restaurant restaurant = new Restaurant("Falafel", falafel);
 
     private Ps7Client ps7;
@@ -91,19 +91,19 @@ class HttpDeliveryServiceTest {
     }
 
     @Test
-    void testFirstSlotIsAfterPreparationAndTravel() {
+    void testFirstSlotLeavesTimeForPreparationTravelAndTheCourier() {
         travelTakes(25);
 
         List<LocalTime> slots = service.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 27, 11, 55));
 
-        assertEquals(LocalTime.of(12, 30), slots.get(0));
-        assertEquals(LocalTime.of(13, 0), slots.get(1));
+        assertEquals(LocalTime.of(13, 0), slots.get(0));
+        assertEquals(LocalTime.of(13, 30), slots.get(1));
         assertEquals(LocalTime.of(23, 30), slots.get(slots.size() - 1));
     }
 
     @Test
     void testSlotOnTheExactEarliestTimeIsKept() {
-        travelTakes(30);
+        travelTakes(15);
 
         List<LocalTime> slots = service.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 27, 12, 0));
 
@@ -119,7 +119,7 @@ class HttpDeliveryServiceTest {
 
         List<LocalTime> slots = service.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 27, 11, 55));
 
-        assertEquals(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0), LocalTime.of(13, 30), LocalTime.of(14, 0)), slots);
+        assertEquals(List.of(LocalTime.of(13, 0), LocalTime.of(13, 30), LocalTime.of(14, 0)), slots);
     }
 
     @Test
@@ -137,8 +137,8 @@ class HttpDeliveryServiceTest {
         service.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 27, 11, 55));
 
         verify(ps7).requestQuote(sent.capture());
-        assertEquals(new Ps7Address("5", "Rue Saint-Jean", "69005", "Lyon"), sent.getValue().restaurantAddress());
-        assertEquals(new Ps7Address("6", "Cours Albert Thomas", "69008", "Lyon"), sent.getValue().userAddress());
+        assertEquals(new Ps7Address("", "Rue Pasteur", "69300", "Caluire-et-Cuire", 45.790296, 4.841807), sent.getValue().restaurantAddress());
+        assertEquals(Ps7AddressMapper.toPs7(campus), sent.getValue().userAddress());
         assertNull(sent.getValue().requestedDeliveryTime());
     }
 
@@ -253,6 +253,44 @@ class HttpDeliveryServiceTest {
         assertEquals(0, service.ongoingDeliveries());
         verify(listener).onDeliveryFailure(new DeliveryEvent(infos, null, DeliveryStatus.FAILED));
         verify(badListener).onBadDelivery(new BadDeliveryEvent(infos, DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE));
+    }
+
+    @Test
+    void testResumedDeliveryIsFollowedUntilPs7Answers() {
+        String jobId = "8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b";
+        DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 30), campus, jobId);
+        when(ps7.getOrder(jobId)).thenReturn(new Ps7Job(jobId, Ps7Job.DELIVERED, "c-1", "f-1", null, "2026-11-27T11:47:00Z", null, null));
+
+        assertTrue(service.resume(infos));
+        service.pollOnce();
+
+        verify(listener).onDeliveryUpdate(new DeliveryEvent(infos, LocalTime.of(12, 47), DeliveryStatus.SUCCESS));
+        assertEquals(0, service.ongoingDeliveries());
+    }
+
+    @Test
+    void testResumeSendsNoEventByItself() {
+        assertTrue(service.resume(new DeliveryInfos(LocalTime.of(12, 30), campus, "8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b")));
+
+        verifyNoInteractions(listener, badListener);
+        assertEquals(1, service.ongoingDeliveries());
+    }
+
+    @Test
+    void testResumeKeepsOnlyPs7Jobs() {
+        assertFalse(service.resume(new DeliveryInfos(LocalTime.of(12, 30), campus, "D1")));
+        assertFalse(service.resume(new DeliveryInfos(LocalTime.of(12, 30), campus, HttpDeliveryService.UNAVAILABLE_PREFIX + "8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b")));
+        assertFalse(service.resume(null));
+        assertEquals(0, service.ongoingDeliveries());
+    }
+
+    @Test
+    void testResumeDoesNotFollowTheSameJobTwice() {
+        DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 30), campus, "8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b");
+
+        assertTrue(service.resume(infos));
+        assertFalse(service.resume(infos));
+        assertEquals(1, service.ongoingDeliveries());
     }
 
     @Test

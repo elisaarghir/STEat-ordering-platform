@@ -30,6 +30,7 @@ public class SteatHttpServer {
         if (System.getProperty("steat.demo") == null) {
             System.setProperty("steat.demo", "true");
         }
+        System.setProperty("steat.persistence", "true");
         if (System.getProperty("steat.delivery") == null) {
             System.setProperty("steat.delivery", Boolean.getBoolean("steat.a3demo") ? "mock" : "ps7");
         }
@@ -46,7 +47,9 @@ public class SteatHttpServer {
         logger.info(App.usesPs7()
                 ? "Deliveries are handled by PS7"
                 : "Deliveries are handled by the simulated delivery service");
-        new SteatHttpServer().start(DEFAULT_PORT, session);
+        var http = new SteatHttpServer();
+        Runtime.getRuntime().addShutdownHook(new Thread(http::stop));
+        http.start(Integer.getInteger("steat.port", DEFAULT_PORT), session);
     }
 
     public void start(int port, Session session) throws IOException {

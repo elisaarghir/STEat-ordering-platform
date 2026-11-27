@@ -12,6 +12,7 @@ import fr.pns.teamc.steat.delivery.DeliveryRequest;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.other.Location;
+import fr.pns.teamc.steat.persistence.JsonFile;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -40,12 +41,10 @@ public class HttpDeliveryService implements DeliveryService {
     private static final Logger LOGGER = Logger.getLogger(HttpDeliveryService.class.getName());
 
     static final List<Location> CAMPUS_LOCATIONS = List.of(
-            new Location("Lyon", "Cours Albert Thomas", 6),
-            new Location("Lyon", "Quai Claude Bernard", 18),
-            new Location("Lyon", "Parvis Rene Descartes", 15)
-    );
+            JsonFile.readResource("/initial/delivery-points.json", Location[].class));
 
     static final int SLOT_MINUTES = 30;
+    static final int COURIER_MARGIN_MINUTES = 15;
     static final Duration POLLING_INTERVAL = Duration.ofSeconds(5);
     static final Duration GIVE_UP_AFTER = Duration.ofMinutes(30);
     static final String UNAVAILABLE_PREFIX = "UNAVAILABLE-";
@@ -93,7 +92,7 @@ public class HttpDeliveryService implements DeliveryService {
         if (readyAt == null) throw new IllegalArgumentException("Ready time cannot be null");
 
         int travelMinutes = ps7.requestQuote(quoteRequest(restaurant.getLocation(), deliveryLocation, null)).estimatedDeliveryMinutes();
-        LocalDateTime earliest = readyAt.plusMinutes(travelMinutes);
+        LocalDateTime earliest = readyAt.plusMinutes(travelMinutes + COURIER_MARGIN_MINUTES);
 
         List<LocalTime> slots = new ArrayList<>();
         for (LocalDateTime slot = firstSlotFrom(earliest);
@@ -141,9 +140,29 @@ public class HttpDeliveryService implements DeliveryService {
         if (infos.deliveryId().startsWith(UNAVAILABLE_PREFIX)) {
             return finish(infos, DeliveryStatus.FAILED, null, DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE);
         }
-        Instant requested = ZonedDateTime.of(LocalDateTime.now(clock).toLocalDate(), infos.time(), clock.getZone()).toInstant();
-        ongoing.put(infos.deliveryId(), new Tracked(infos, requested.plus(GIVE_UP_AFTER)));
+        ongoing.put(infos.deliveryId(), new Tracked(infos, giveUpAt(infos)));
         return started;
+    }
+
+    public boolean resume(DeliveryInfos infos) {
+        if (infos == null || !isPs7Job(infos.deliveryId())) {
+            return false;
+        }
+        return ongoing.putIfAbsent(infos.deliveryId(), new Tracked(infos, giveUpAt(infos))) == null;
+    }
+
+    private Instant giveUpAt(DeliveryInfos infos) {
+        Instant requested = ZonedDateTime.of(LocalDateTime.now(clock).toLocalDate(), infos.time(), clock.getZone()).toInstant();
+        return requested.plus(GIVE_UP_AFTER);
+    }
+
+    private static boolean isPs7Job(String deliveryId) {
+        try {
+            UUID.fromString(deliveryId);
+            return true;
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return false;
+        }
     }
 
     public DeliveryEvent reportDelivery(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason) {

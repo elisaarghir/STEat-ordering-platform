@@ -2,6 +2,7 @@ package fr.pns.teamc.steat.app;
 
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.delivery.DeliveryService;
+import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
 import fr.pns.teamc.steat.delivery.ps7.HttpDeliveryService;
 import fr.pns.teamc.steat.delivery.ps7.Ps7Client;
@@ -14,8 +15,10 @@ import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.MultiAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.order.OrderController;
+import fr.pns.teamc.steat.order.OrderSaver;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
+import fr.pns.teamc.steat.persistence.JsonDatabase;
 import fr.pns.teamc.steat.recommendation.AIRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.LocalFallbackStrategy;
 import fr.pns.teamc.steat.recommendation.MockExternalAIServiceClient;
@@ -24,11 +27,15 @@ import fr.pns.teamc.steat.recommendation.ResilientRecommendationStrategy;
 import fr.pns.teamc.steat.recommendation.SuggestionValidator;
 import fr.pns.teamc.steat.user.UserManager;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
+import java.util.logging.Logger;
 
 public class App {
 
+    private static final Logger LOGGER = Logger.getLogger(App.class.getName());
     private final static String VERSION = "0.1";
     private final OrderController orderController;
     private final CatalogService catalogService;
@@ -39,12 +46,15 @@ public class App {
     private final FailureRateRule failureRateRule;
     private final AlertStore alertStore;
 
-    private App(){
-        orderController = new OrderController(this);
-        catalogService = new CatalogService(true);
+    private App() {
         deliveryService = createDeliveryService();
         paymentService = new ExternalPaymentService();
-        userManager = new UserManager();
+        orderController = new OrderController(this);
+        Path dataDirectory = Boolean.getBoolean("steat.persistence")
+                ? Path.of(System.getProperty("steat.dataDir", "data")) : null;
+        boolean seed = dataDirectory == null || !Files.exists(dataDirectory.resolve("coo.json"));
+        catalogService = new CatalogService(seed);
+        userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
         deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
         failureRateRule = new FailureRateRule();
@@ -57,6 +67,23 @@ public class App {
                 new AIRecommendationStrategy(new MockExternalAIServiceClient(catalogService), validator),
                 new LocalFallbackStrategy(orderController.getOrderSaver(), userManager, validator));
 
+        if (dataDirectory != null) {
+            new JsonDatabase(dataDirectory, catalogService, userManager, orderController.getOrderSaver());
+        }
+        if (deliveryService instanceof HttpDeliveryService ps7) {
+            resumeDeliveries(ps7, orderController.getOrderSaver());
+        }
+    }
+
+    static int resumeDeliveries(HttpDeliveryService ps7, OrderSaver orders) {
+        int resumed = (int) orders.all().stream()
+                .filter(order -> order.deliveryStatus() == DeliveryStatus.PENDING || order.deliveryStatus() == DeliveryStatus.IN_PROGRESS)
+                .filter(order -> ps7.resume(order.deliveryInfos()))
+                .count();
+        if (resumed > 0) {
+            LOGGER.info("Following again " + resumed + " PS7 deliveries saved before the restart");
+        }
+        return resumed;
     }
 
     public static boolean usesPs7() {
