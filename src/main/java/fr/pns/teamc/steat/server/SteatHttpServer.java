@@ -7,6 +7,7 @@ import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.server.httphandlers.AdminHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.CatalogHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.DeliveryHttpHandler;
+import fr.pns.teamc.steat.server.httphandlers.IncidentHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.OrderHttpHandler;
 import fr.pns.teamc.steat.server.httphandlers.OrderStore;
 import fr.pns.teamc.steat.server.httphandlers.PaymentHttpHandler;
@@ -62,6 +63,7 @@ public class SteatHttpServer {
         server.createContext("/api/catalog", new CatalogHttpHandler(catalogService, userManager));
         server.createContext("/api/order", new OrderHttpHandler(session, orders));
         server.createContext("/api/delivery", new DeliveryHttpHandler(session, orders));
+        server.createContext(IncidentHttpHandler.BASE_PATH, new IncidentHttpHandler(session));
         server.createContext("/api/payment", new PaymentHttpHandler(session, orders));
         server.createContext("/api/admin", new AdminHttpHandler(session));
         server.setExecutor(null); // executor par défaut
