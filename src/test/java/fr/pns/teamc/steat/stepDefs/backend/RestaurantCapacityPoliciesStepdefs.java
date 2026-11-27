@@ -194,7 +194,7 @@ public class RestaurantCapacityPoliciesStepdefs {
         PaymentService paymentService = mock(PaymentService.class);
         UserProfile userProfile = mock(UserProfile.class);
         when(userProfile.name()).thenReturn("Student");
-        when(deliveryService.getAvailableSlots(any(), any())).thenReturn(List.of(LocalTime.of(23, 0)));
+        when(deliveryService.getAvailableSlots(any(), any(), any())).thenReturn(List.of(LocalTime.of(23, 0)));
         when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930)));
         when(app.getDeliveryService()).thenReturn(deliveryService);
         when(app.getPaymentService()).thenReturn(paymentService);

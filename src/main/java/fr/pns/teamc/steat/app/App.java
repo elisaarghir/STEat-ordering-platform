@@ -3,10 +3,13 @@ package fr.pns.teamc.steat.app;
 import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.delivery.DeliveryService;
 import fr.pns.teamc.steat.delivery.ExternalDeliveryService;
+import fr.pns.teamc.steat.monitoring.AdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.AlertStore;
 import fr.pns.teamc.steat.monitoring.DelayRule;
 import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
+import fr.pns.teamc.steat.monitoring.MultiAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
@@ -20,6 +23,7 @@ import fr.pns.teamc.steat.recommendation.SuggestionValidator;
 import fr.pns.teamc.steat.user.UserManager;
 
 import java.util.List;
+import java.util.Random;
 
 public class App {
 
@@ -30,6 +34,8 @@ public class App {
     private final PaymentService paymentService;
     private final UserManager userManager;
     private final RecommendationStrategy recommendationStrategy;
+    private final FailureRateRule failureRateRule;
+    private final AlertStore alertStore;
 
     private App(){
         orderController = new OrderController(this);
@@ -37,13 +43,16 @@ public class App {
                 System.getProperty("steat.dataDir", "data"), "coo.json"));
         catalogService = new CatalogService(seed);
         deliveryService = Boolean.getBoolean("steat.demo")
-                ? new ExternalDeliveryService(ExternalDeliveryService.ALL_DAY_SLOTS)
+                ? new ExternalDeliveryService(new Random(), ExternalDeliveryService.ALL_DAY_SLOTS, true)
                 : new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
         userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
         deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
-        deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));
+        failureRateRule = new FailureRateRule();
+        alertStore = new AlertStore();
+        AdministratorNotifier notifier = new MultiAdministratorNotifier(List.of(new LoggerAdministratorNotifier(), alertStore));
+        deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), failureRateRule), notifier));
 
         SuggestionValidator validator = new SuggestionValidator(catalogService);
         recommendationStrategy = new ResilientRecommendationStrategy(
@@ -60,6 +69,8 @@ public class App {
     public PaymentService getPaymentService(){return paymentService;}
     public UserManager getUserManager(){return userManager;}
     public RecommendationStrategy getRecommendationStrategy(){return recommendationStrategy;}
+    public FailureRateRule getFailureRateRule(){return failureRateRule;}
+    public AlertStore getAlertStore(){return alertStore;}
 
     private static class AppHolder {
         private static final App INSTANCE = new App();

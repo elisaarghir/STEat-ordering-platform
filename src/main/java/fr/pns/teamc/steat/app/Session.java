@@ -5,6 +5,9 @@ import fr.pns.teamc.steat.catalog.CatalogService;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
 import fr.pns.teamc.steat.catalog.RestaurantInfos;
+import fr.pns.teamc.steat.delivery.DeliveryService;
+import fr.pns.teamc.steat.monitoring.AlertStore;
+import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.order.OrderInfos;
@@ -59,6 +62,18 @@ public class Session {
 
     public CatalogService getCatalogService() {
         return APP_INSTANCE.getCatalogService();
+    }
+
+    public DeliveryService getDeliveryService() {
+        return APP_INSTANCE.getDeliveryService();
+    }
+
+    public FailureRateRule getFailureRateRule() {
+        return APP_INSTANCE.getFailureRateRule();
+    }
+
+    public AlertStore getAlertStore() {
+        return APP_INSTANCE.getAlertStore();
     }
 
     public List<Dish> getRecommendations(Order order){

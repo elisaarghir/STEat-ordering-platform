@@ -25,7 +25,7 @@ public class DelayRule implements AlertRule {
         }
         long delay = Duration.between(event.infos().time(), event.actualArrivalTime()).toMinutes();
         if (delay > MAX_DELAY_MINUTES) {
-            return new Alert(AlertType.MAJOR_DELAY, delay, MAX_DELAY_MINUTES, LocalDateTime.now(clock));
+            return new Alert(AlertType.MAJOR_DELAY, delay, MAX_DELAY_MINUTES, LocalDateTime.now(clock), event.infos().deliveryId());
         }
         return null;
     }

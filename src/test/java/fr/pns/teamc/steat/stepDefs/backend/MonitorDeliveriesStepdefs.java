@@ -73,4 +73,11 @@ public class MonitorDeliveriesStepdefs {
         assertTrue(receivedAlerts.stream()
                 .anyMatch(alert -> alert.type() == AlertType.valueOf(type) && alert.measuredValue() == value));
     }
+
+    @Then("the administrators receive {int} {string} alert")
+    public void theAdministratorsReceiveAlerts(Integer count, String type) {
+        assertEquals(count.longValue(), receivedAlerts.stream()
+                .filter(alert -> alert.type() == AlertType.valueOf(type))
+                .count());
+    }
 }

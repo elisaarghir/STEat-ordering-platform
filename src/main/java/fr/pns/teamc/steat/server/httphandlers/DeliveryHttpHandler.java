@@ -3,6 +3,8 @@ package fr.pns.teamc.steat.server.httphandlers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import fr.pns.teamc.steat.app.Session;
+import fr.pns.teamc.steat.delivery.DeliveryEvent;
+import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
@@ -19,10 +21,15 @@ import static fr.pns.teamc.steat.server.httphandlers.HttpRequests.requireMethod;
 /**
  * Handler for the "/api/delivery" context:
  * - GET  /api/delivery/locations           : returns the delivery locations
- * - GET  /api/delivery/{orderId}/times     : returns the delivery times available for the order
- * - POST /api/delivery/{orderId}/choose    : chooses the delivery time and location,
+ * - POST /api/delivery/{orderId}/location  : chooses the delivery location (to do before asking for the times),
+ *                                            body = {"city": "...", "road": "...", "number": 1}
+ * - GET  /api/delivery/{orderId}/times     : returns the delivery times available for the chosen location (409 if no location yet)
+ * - POST /api/delivery/{orderId}/time      : chooses the delivery time, body = {"time": "12:30"}
+ * - POST /api/delivery/{orderId}/choose    : chooses the delivery location then the time in one call,
  *                                            body = {"time": "12:30", "location": {"city": "...", "road": "...", "number": 1}}
  * - GET  /api/delivery/{orderId}/tracking  : returns the delivery id and status of a paid order
+ * - POST /api/delivery/status              : the delivery service reports the end of a delivery,
+ *                                            body = {"deliveryId": "D1", "status": "FAILED", "arrivalTime": "12:40", "reason": "CLIENT_NOT_FOUND"}
  */
 public class DeliveryHttpHandler implements HttpHandler {
 
@@ -39,7 +46,13 @@ public class DeliveryHttpHandler implements HttpHandler {
 
     public record DeliveryChoiceRequest(LocalTime time, Location location) {}
 
+    public record TimeChoiceRequest(LocalTime time) {}
+
     public record TrackingResponse(UUID orderId, String deliveryId, DeliveryStatus status) {}
+
+    public record DeliveryReport(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason) {}
+
+    public record DeliveryReportResponse(String deliveryId, DeliveryStatus status, LocalTime arrivalTime) {}
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
@@ -52,14 +65,33 @@ public class DeliveryHttpHandler implements HttpHandler {
             HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getDeliveryLocations()));
             return;
         }
+        if (sub.equals("/status")) {
+            requireMethod(method, "POST");
+            report(exchange);
+            return;
+        }
 
         HttpRequests.IdRoute route = HttpRequests.IdRoute.parse(sub);
         switch (route.action()) {
+            case "location" -> { requireMethod(method, "POST"); chooseLocation(exchange, orders.get(route.id())); }
             case "times" -> { requireMethod(method, "GET"); times(exchange, orders.get(route.id())); }
+            case "time" -> { requireMethod(method, "POST"); chooseTime(exchange, orders.get(route.id())); }
             case "choose" -> { requireMethod(method, "POST"); choose(exchange, orders.get(route.id())); }
             case "tracking" -> { requireMethod(method, "GET"); tracking(exchange, orders.get(route.id())); }
             default -> throw new ApiException(HttpUtils.NOT_FOUND_CODE, "Unknown route");
         }
+    }
+
+    private void report(HttpExchange exchange) throws IOException {
+        DeliveryReport report = readBody(exchange, DeliveryReport.class);
+        if (report.deliveryId() == null || report.status() == null) {
+            throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Fields 'deliveryId' and 'status' are required");
+        }
+        DeliveryEvent event = session.getDeliveryService()
+                .reportDelivery(report.deliveryId(), report.status(), report.arrivalTime(), report.reason());
+        logger.info("Delivery " + report.deliveryId() + " reported " + event.status());
+        DeliveryReportResponse response = new DeliveryReportResponse(event.infos().deliveryId(), event.status(), event.actualArrivalTime());
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(response));
     }
 
     private void times(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
@@ -71,8 +103,23 @@ public class DeliveryHttpHandler implements HttpHandler {
         if (request.time() == null || request.location() == null) {
             throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Fields 'time' and 'location' are required");
         }
-        session.chooseDeliveryTime(entry.order(), request.time());
         session.chooseDeliveryLocation(entry.order(), request.location());
+        session.chooseDeliveryTime(entry.order(), request.time());
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(orders.toResponse(entry)));
+    }
+
+    private void chooseLocation(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
+        Location location = readBody(exchange, Location.class);
+        session.chooseDeliveryLocation(entry.order(), location);
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(orders.toResponse(entry)));
+    }
+
+    private void chooseTime(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
+        TimeChoiceRequest request = readBody(exchange, TimeChoiceRequest.class);
+        if (request.time() == null) {
+            throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Field 'time' is required");
+        }
+        session.chooseDeliveryTime(entry.order(), request.time());
         HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(orders.toResponse(entry)));
     }
 

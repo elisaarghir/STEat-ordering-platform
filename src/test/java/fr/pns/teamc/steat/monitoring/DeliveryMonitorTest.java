@@ -16,8 +16,8 @@ import static org.mockito.Mockito.*;
 class DeliveryMonitorTest {
 
     private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "D1");
-    private final Alert delayAlert = new Alert(AlertType.MAJOR_DELAY, 20, 15, LocalDateTime.of(2026, 10, 12, 10, 0));
-    private final Alert rateAlert = new Alert(AlertType.FAILURE_RATE, 25.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0));
+    private final Alert delayAlert = new Alert(AlertType.MAJOR_DELAY, 20, 15, LocalDateTime.of(2026, 10, 12, 10, 0), "D1");
+    private final Alert rateAlert = new Alert(AlertType.FAILURE_RATE, 25.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0), "D1");
     private AlertRule firstRule;
     private AlertRule secondRule;
     private AdministratorNotifier notifier;

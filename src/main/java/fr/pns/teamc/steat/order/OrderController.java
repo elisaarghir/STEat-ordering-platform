@@ -47,10 +47,14 @@ public class OrderController {
     }
 
     public List<LocalTime> getAvailableDeliveryTimes(Order order, LocalDateTime evaluationTime){
+        Location deliveryLocation = order.getDeliveryLocation();
+        if (deliveryLocation == null){
+            throw new IllegalStateException("Choose the delivery location before the delivery time");
+        }
         Restaurant restaurant = order.getRestaurant();
         LocalDateTime readyAt = evaluationTime;
         if (restaurant.getCapacityPolicy() != null) readyAt = restaurant.getPreparationTime(order, evaluationTime);
-        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, readyAt);
+        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, deliveryLocation, readyAt);
     }
 
     public List<Location> getDeliveryLocations(){

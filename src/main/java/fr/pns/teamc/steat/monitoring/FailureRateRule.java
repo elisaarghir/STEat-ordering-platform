@@ -16,6 +16,7 @@ public class FailureRateRule implements AlertRule {
 
     private final Deque<Boolean> history = new ArrayDeque<>();
     private final Clock clock;
+    private boolean aboveThreshold;
 
     public FailureRateRule(Clock clock) {
         this.clock = clock;
@@ -25,7 +26,7 @@ public class FailureRateRule implements AlertRule {
         this(Clock.systemDefaultZone());
     }
 
-    public Alert evaluate(DeliveryEvent event) {
+    public synchronized Alert evaluate(DeliveryEvent event) {
         history.addLast(event.status() == DeliveryStatus.FAILED);
         if (history.size() > WINDOW) {
             history.removeFirst();
@@ -33,16 +34,52 @@ public class FailureRateRule implements AlertRule {
         if (history.size() < MIN_DELIVERIES) {
             return null;
         }
+        double rate = rate();
+        if (rate <= THRESHOLD) {
+            aboveThreshold = false;
+            return null;
+        }
+        if (aboveThreshold) {
+            return null;
+        }
+        aboveThreshold = true;
+        return new Alert(AlertType.FAILURE_RATE, rate, THRESHOLD, LocalDateTime.now(clock), event.infos().deliveryId());
+    }
+
+    public synchronized int deliveries() {
+        return history.size();
+    }
+
+    public synchronized int failures() {
         int failures = 0;
         for (boolean failed : history) {
             if (failed) {
                 failures++;
             }
         }
-        double rate = failures * 100.0 / history.size();
-        if (rate > THRESHOLD) {
-            return new Alert(AlertType.FAILURE_RATE, rate, THRESHOLD, LocalDateTime.now(clock));
+        return failures;
+    }
+
+    public synchronized double rate() {
+        if (history.isEmpty()) {
+            return 0;
         }
-        return null;
+        return failures() * 100.0 / history.size();
+    }
+
+    public synchronized boolean isAboveThreshold() {
+        return aboveThreshold;
+    }
+
+    public double threshold() {
+        return THRESHOLD;
+    }
+
+    public int window() {
+        return WINDOW;
+    }
+
+    public int minDeliveries() {
+        return MIN_DELIVERIES;
     }
 }

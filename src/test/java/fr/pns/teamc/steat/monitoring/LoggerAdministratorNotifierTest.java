@@ -42,7 +42,7 @@ class LoggerAdministratorNotifierTest {
 
     @Test
     void testAlertIsLoggedAsWarning() {
-        Alert alert = new Alert(AlertType.FAILURE_RATE, 25.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0));
+        Alert alert = new Alert(AlertType.FAILURE_RATE, 25.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0), "D1");
 
         new LoggerAdministratorNotifier().notify(alert);
 
@@ -53,11 +53,11 @@ class LoggerAdministratorNotifierTest {
     @Test
     void testLogContainsAllAlertDetails() {
         LocalDateTime timestamp = LocalDateTime.of(2026, 10, 12, 10, 0);
-        Alert alert = new Alert(AlertType.MAJOR_DELAY, 20, 15, timestamp);
+        Alert alert = new Alert(AlertType.MAJOR_DELAY, 20, 15, timestamp, "D1");
 
         new LoggerAdministratorNotifier().notify(alert);
 
-        assertEquals("Alert MAJOR_DELAY: measured value 20.0, threshold 15.0, at 2026-10-12T10:00",
+        assertEquals("Alert MAJOR_DELAY on delivery D1: measured value 20.0, threshold 15.0, at 2026-10-12T10:00",
                 records.get(0).getMessage());
     }
 }
