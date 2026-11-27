@@ -52,8 +52,8 @@ public class OrderFlowStepdefs {
 
     @Given("the student {string} can order from {string}")
     public void theStudentCanOrderFrom(String name, String restaurantName) {
-        student = new UserManager().factory().createUser(name, new Location("Biot", "Route des Colles", 930));
-        restaurant = new Restaurant(restaurantName, new Location("Nice", "Avenue Valrose", 28));
+        student = new UserManager().factory().createUser(name, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
+        restaurant = new Restaurant(restaurantName, new Location("Caluire-et-Cuire", "Rue de Margnolles", 0, 45.787870, 4.843133));
 
         random = mock(Random.class);
         ExternalDeliveryService deliveryService = new ExternalDeliveryService(random);

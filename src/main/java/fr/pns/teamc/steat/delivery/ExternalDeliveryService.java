@@ -28,10 +28,7 @@ public class ExternalDeliveryService implements DeliveryService {
             .toList();
 
     static final List<Location> CAMPUS_LOCATIONS = List.of(
-            new Location("Biot", "Route des Colles", 930),
-            new Location("Nice", "Avenue Valrose", 28),
-            new Location("Nice", "Avenue des Diables Bleus", 24)
-    );
+            fr.pns.teamc.steat.persistence.JsonFile.readResource("/initial/delivery-points.json", Location[].class));
 
     static final double FAILURE_PROBABILITY = 0.2;
     static final int MAX_DELAY_MINUTES = 30;

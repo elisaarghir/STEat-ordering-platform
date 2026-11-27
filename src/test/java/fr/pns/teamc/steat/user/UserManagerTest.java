@@ -32,6 +32,15 @@ class UserManagerTest {
     }
 
     @Test
+    void initialUsersUseTheThreeLyonDeliveryPoints() {
+        var points = new fr.pns.teamc.steat.delivery.ExternalDeliveryService().getDeliveryLocations();
+        assertEquals(3, points.size());
+        assertTrue(userManager.getUsers().allMatch(user -> points.contains(user.location())));
+        assertEquals(45.784258, userManager.getUsers().filter(u -> u.name().equals("Alice"))
+                .findFirst().orElseThrow().location().latitude());
+    }
+
+    @Test
     void testGetUsersCanBeCalledSeveralTimes() {
         assertEquals(userManager.getUsers().count(), userManager.getUsers().count());
     }

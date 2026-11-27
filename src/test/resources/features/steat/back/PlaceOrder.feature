@@ -6,7 +6,7 @@ Feature: place an order from the choice of the dishes to the delivery reference
   Scenario: A complete order
     Given the student adds 2 "Margherita" to the order
     And the student chooses the first available delivery time
-    And the student chooses the delivery location "Route des Colles"
+    And the student chooses the delivery location "Rue de l'Oratoire"
     When the student validates the order
     And the student pays the order
     Then the delivery is requested for the chosen time and location
@@ -26,7 +26,7 @@ Feature: place an order from the choice of the dishes to the delivery reference
   Scenario: The order is not validated
     Given the student adds 1 "Calzone" to the order
     And the student chooses the first available delivery time
-    And the student chooses the delivery location "Route des Colles"
+    And the student chooses the delivery location "Rue de l'Oratoire"
     When the student pays the order
     Then the order is refused with the message "The order must be validated before payment"
     And no delivery is requested
@@ -34,16 +34,16 @@ Feature: place an order from the choice of the dishes to the delivery reference
   Scenario: The delivery details cannot change after validation
     Given the student adds 1 "Calzone" to the order
     And the student chooses the first available delivery time
-    And the student chooses the delivery location "Route des Colles"
+    And the student chooses the delivery location "Rue de l'Oratoire"
     And the student validates the order
-    When the student chooses the delivery location "Avenue Valrose"
+    When the student chooses the delivery location "Rue de Margnolles"
     Then the order is refused with the message "The delivery details cannot be changed after validation"
 
   Scenario: The payment is refused
     Given the payment of the student will be refused
     And the student adds 1 "Calzone" to the order
     And the student chooses the first available delivery time
-    And the student chooses the delivery location "Route des Colles"
+    And the student chooses the delivery location "Rue de l'Oratoire"
     When the student validates the order
     And the student pays the order
     Then no delivery is requested
