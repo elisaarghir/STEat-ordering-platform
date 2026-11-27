@@ -68,8 +68,9 @@ public class ExternalDeliveryService implements DeliveryService {
         this(new Random());
     }
 
-    public List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt) {
+    public List<LocalTime> getAvailableSlots(Restaurant restaurant, Location deliveryLocation, LocalDateTime readyAt) {
         if (restaurant == null) throw new IllegalArgumentException("Restaurant cannot be null");
+        if (deliveryLocation == null) throw new IllegalArgumentException("Delivery location cannot be null");
         if (readyAt == null) throw new IllegalArgumentException("Ready time cannot be null");
         return timeSlots.stream()
                 .filter(slot -> slot.isAfter(readyAt.toLocalTime()))

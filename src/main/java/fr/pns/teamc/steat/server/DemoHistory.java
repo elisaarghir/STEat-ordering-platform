@@ -58,6 +58,7 @@ public final class DemoHistory {
 
         Order order = session.order(student, restaurant);
         order.addDish(dish, 1);
+        session.chooseDeliveryLocation(order, session.getDeliveryLocations().get(0));
         List<LocalTime> times = session.getAvailableDeliveryTimes(order);
         if (times.isEmpty()) {
             logger.warning("Demo history: no delivery time left today");
@@ -65,7 +66,6 @@ public final class DemoHistory {
         }
         LocalTime time = times.get(0);
         session.chooseDeliveryTime(order, time);
-        session.chooseDeliveryLocation(order, session.getDeliveryLocations().get(0));
         session.validateOrder(order);
 
         if (!pay(session, student, order)) {

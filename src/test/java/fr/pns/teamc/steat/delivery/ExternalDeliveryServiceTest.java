@@ -20,6 +20,7 @@ class ExternalDeliveryServiceTest {
     private DeliveryService deliveryService;
     private final DeliveryInfos infos = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "D1");
     private final Restaurant restaurant = new Restaurant("PolyPizza", new Location("Nice", "Avenue Valrose", 28));
+    private final Location campus = new Location("Biot", "Route des Colles", 930);
 
     @BeforeEach
     void setUp() {
@@ -190,21 +191,21 @@ class ExternalDeliveryServiceTest {
 
     @Test
     void testAvailableSlotsAreAfterTheReadyTime() {
-        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 15));
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 2, 12, 15));
 
         assertEquals(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
     }
 
     @Test
     void testSlotAtTheReadyTimeIsNotAvailable() {
-        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 12, 30));
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 2, 12, 30));
 
         assertEquals(List.of(LocalTime.of(13, 0), LocalTime.of(13, 30)), slots);
     }
 
     @Test
     void testNoSlotWhenTheOrderIsReadyTooLate() {
-        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, LocalDateTime.of(2026, 11, 2, 14, 0));
+        List<LocalTime> slots = deliveryService.getAvailableSlots(restaurant, campus, LocalDateTime.of(2026, 11, 2, 14, 0));
 
         assertTrue(slots.isEmpty());
     }
@@ -212,7 +213,7 @@ class ExternalDeliveryServiceTest {
     @Test
     void testAvailableSlotsNeedAReadyTime() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> deliveryService.getAvailableSlots(restaurant, null));
+                () -> deliveryService.getAvailableSlots(restaurant, campus, null));
 
         assertEquals("Ready time cannot be null", exception.getMessage());
     }
@@ -222,7 +223,7 @@ class ExternalDeliveryServiceTest {
         LocalDateTime readyAt = LocalDateTime.of(2026, 11, 2, 12, 0);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> deliveryService.getAvailableSlots(null, readyAt));
+                () -> deliveryService.getAvailableSlots(null, campus, readyAt));
 
         assertEquals("Restaurant cannot be null", exception.getMessage());
     }
