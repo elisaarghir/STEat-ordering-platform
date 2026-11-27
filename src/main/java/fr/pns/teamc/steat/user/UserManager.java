@@ -1,5 +1,6 @@
 package fr.pns.teamc.steat.user;
 
+import fr.pns.teamc.steat.other.ChangeListener;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,9 +13,11 @@ public class UserManager {
     // MODIFIÉ : liste thread-safe (le serveur HTTP peut traiter plusieurs requêtes en parallèle)
     private final List<UserProfile> users = new CopyOnWriteArrayList<>();
     private final UserFactory factory;
-    private Runnable onChange = () -> {};
+    private final List<ChangeListener> changeListeners = new CopyOnWriteArrayList<>();
 
-    public void onChange(Runnable listener) { onChange = listener; }
+    public void addChangeListener(ChangeListener listener) {
+        changeListeners.add(listener);
+    }
     public void restore(List<UserProfile> values) { users.clear(); users.addAll(values); }
 
     public UserManager() {
@@ -32,7 +35,7 @@ public class UserManager {
 
     void addUser(UserProfile user) {
         users.add(user);
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public Stream<UserProfile> getUsers() {

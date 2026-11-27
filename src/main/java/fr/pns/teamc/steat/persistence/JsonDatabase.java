@@ -63,9 +63,9 @@ public final class JsonDatabase {
             restoreOrders(List.of(JsonFile.readResource("/initial/orders.json", SavedOrder[].class)));
             save();
         }
-        userManager.onChange(this::save);
-        catalog.onChange(this::save);
-        orderSaver.onChange(this::save);
+        userManager.addChangeListener(this::save);
+        catalog.addChangeListener(this::save);
+        orderSaver.addChangeListener(this::save);
     }
 
     private void restoreOrders(List<SavedOrder> saved) {

@@ -2,12 +2,14 @@ package fr.pns.teamc.steat.order;
 
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.other.ChangeListener;
 import fr.pns.teamc.steat.other.Location;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class Order {
 
@@ -33,8 +35,11 @@ public class Order {
         this.previousOrderSameRestaurant = previousOrderSameRestaurant;
     }
 
-    private Runnable onChange = () -> {};
-    public void onChange(Runnable listener) { onChange = listener; }
+    private final List<ChangeListener> changeListeners = new CopyOnWriteArrayList<>();
+
+    public void addChangeListener(ChangeListener listener) {
+        changeListeners.add(listener);
+    }
 
     public record ItemData(fr.pns.teamc.steat.catalog.Dish dish, int amount, int totalPrice) {}
     public record Data(java.util.UUID id, java.util.UUID restaurantId, int previousOrders, List<ItemData> items,
@@ -56,7 +61,7 @@ public class Order {
 
     public void addDish(Dish dish, int amount) {
         items.add(new OrderItem(this, dish, amount));
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public List<OrderItem> getOrderItems() {
@@ -78,7 +83,7 @@ public class Order {
     void setPreparationTime(LocalDateTime preparationTime) {
         if (preparationTime == null) throw new IllegalArgumentException("Preparation time cannot be null");
         this.preparationTime = preparationTime;
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public LocalTime getDeliveryTime() {
@@ -89,7 +94,7 @@ public class Order {
         if (deliveryTime == null) throw new IllegalArgumentException("Delivery time cannot be null");
         checkNotValidated();
         this.deliveryTime = deliveryTime;
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public Location getDeliveryLocation() {
@@ -100,7 +105,7 @@ public class Order {
         if (deliveryLocation == null) throw new IllegalArgumentException("Delivery location cannot be null");
         checkNotValidated();
         this.deliveryLocation = deliveryLocation;
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public boolean isValidated() {
@@ -112,7 +117,7 @@ public class Order {
         if (deliveryTime == null) throw new IllegalStateException("A delivery time must be chosen before validation");
         if (deliveryLocation == null) throw new IllegalStateException("A delivery location must be chosen before validation");
         validated = true;
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     private void checkNotValidated() {

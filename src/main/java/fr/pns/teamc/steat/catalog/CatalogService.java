@@ -1,20 +1,24 @@
 package fr.pns.teamc.steat.catalog;
 
+import fr.pns.teamc.steat.other.ChangeListener;
 import fr.pns.teamc.steat.user.UserProfile;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 public class CatalogService {
 
     private final Map<UUID, Restaurant> restaurants = new HashMap<>();
     private Catalog catalog;
-    private Runnable onChange = () -> {};
+    private final List<ChangeListener> changeListeners = new CopyOnWriteArrayList<>();
 
-    public void onChange(Runnable listener) { onChange = listener; }
+    public void addChangeListener(ChangeListener listener) {
+        changeListeners.add(listener);
+    }
     public void restore(List<Restaurant> values) {
         restaurants.clear();
         values.forEach(r -> restaurants.put(r.getId(), r));
@@ -97,7 +101,7 @@ public class CatalogService {
 
     private void updateCatalog(){
         this.catalog = new Catalog(restaurants.values().stream().map(RestaurantInfos::from));
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
 
@@ -111,7 +115,7 @@ public class CatalogService {
             throw new IllegalArgumentException("This restaurant doesn't exist");
         }
         restaurant.addDiscount(amount);
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 
     public void addLoyaltyDiscount(UserProfile staff, int amount, int nbPreviousOrder){
@@ -124,6 +128,6 @@ public class CatalogService {
             throw new IllegalArgumentException("This restaurant doesn't exist");
         }
         restaurant.addLoyaltyDiscount(amount,nbPreviousOrder);
-        onChange.run();
+        changeListeners.forEach(ChangeListener::onChange);
     }
 }

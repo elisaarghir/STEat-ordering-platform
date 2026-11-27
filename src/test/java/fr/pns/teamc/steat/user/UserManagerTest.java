@@ -5,6 +5,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserManagerTest {
@@ -29,6 +32,17 @@ class UserManagerTest {
 
         assertEquals(usersBefore + 1, userManager.getUsers().count());
         assertTrue(userManager.getUsers().anyMatch(u -> u == user));
+    }
+
+    @Test
+    void notifiesBothChangeListenersWhenAUserIsCreated() {
+        var notifications = new ArrayList<String>();
+        userManager.addChangeListener(() -> notifications.add("first"));
+        userManager.addChangeListener(() -> notifications.add("second"));
+
+        userManager.factory().createUser("Julia", location);
+
+        assertEquals(List.of("first", "second"), notifications);
     }
 
     @Test

@@ -30,14 +30,14 @@ public class OrderStore {
             var order = paid.isPresent() ? paid.get().kart().getFirst().order()
                     : data.order().restore(session.getRestaurant(data.order().restaurantId()));
             entries.put(data.id(), new Entry(data.id(), user, order));
-            order.onChange(this::save);
+            order.addChangeListener(this::save);
         }
     }
 
     Entry add(UserProfile user, Order order) {
         Entry entry = new Entry(UUID.randomUUID(), user, order);
         entries.put(entry.id(), entry);
-        order.onChange(this::save);
+        order.addChangeListener(this::save);
         save();
         return entry;
     }
