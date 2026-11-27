@@ -77,7 +77,8 @@ public class App {
 
     static int resumeDeliveries(HttpDeliveryService ps7, OrderSaver orders) {
         int resumed = (int) orders.all().stream()
-                .filter(order -> order.deliveryStatus() == DeliveryStatus.PENDING || order.deliveryStatus() == DeliveryStatus.IN_PROGRESS)
+                .filter(order -> order.deliveryStatus() == DeliveryStatus.PENDING || order.deliveryStatus() == DeliveryStatus.PREPARING
+                        || order.deliveryStatus() == DeliveryStatus.IN_PROGRESS)
                 .filter(order -> ps7.resume(order.deliveryInfos()))
                 .count();
         if (resumed > 0) {

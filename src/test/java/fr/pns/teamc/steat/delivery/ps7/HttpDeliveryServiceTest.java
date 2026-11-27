@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -130,6 +131,33 @@ class HttpDeliveryServiceTest {
     }
 
     @Test
+    void simulationStartsOnlyWhenRequestedForAPaidPendingDelivery() {
+        DeliveryInfos infos = deliveryAt(LocalTime.of(12, 30));
+        service.completeDelivery(infos);
+        verifyNoInteractions(ps7);
+        when(ps7.getOrder(infos.deliveryId())).thenReturn(job(Ps7Job.PENDING, null, null));
+        when(ps7.runDemoDelivery(infos.deliveryId(), NOW.plusSeconds(2)))
+                .thenReturn(job(Ps7Job.DELIVERED, NOW.plusSeconds(7).toString(), null));
+
+        DeliveryEvent preparing = service.simulateDelivery(infos.deliveryId());
+
+        assertEquals(DeliveryStatus.PREPARING, preparing.status());
+        verify(listener).onDeliveryUpdate(preparing);
+        assertThrows(IllegalStateException.class, () -> service.simulateDelivery(infos.deliveryId()));
+        verify(ps7, timeout(1000)).runDemoDelivery(infos.deliveryId(), NOW.plusSeconds(2));
+    }
+
+    @Test
+    void aDeliveryTakenByACourierCannotBeSimulated() {
+        DeliveryInfos infos = deliveryAt(LocalTime.of(12, 30));
+        service.completeDelivery(infos);
+        when(ps7.getOrder(infos.deliveryId())).thenReturn(job(Ps7Job.ACCEPTED, null, null));
+
+        assertThrows(IllegalStateException.class, () -> service.simulateDelivery(infos.deliveryId()));
+        verify(ps7, never()).runDemoDelivery(any(), any());
+    }
+
+    @Test
     void testSlotsAskPs7TheRouteToTheChosenLocation() {
         travelTakes(25);
         ArgumentCaptor<Ps7DeliveryRequest> sent = ArgumentCaptor.forClass(Ps7DeliveryRequest.class);
@@ -153,6 +181,29 @@ class HttpDeliveryServiceTest {
         assertEquals(new DeliveryInfos(LocalTime.of(13, 30), campus, "job-1"), infos);
         verify(ps7).requestQuote(sent.capture());
         assertEquals("2026-11-27T13:30:00+01:00", sent.getValue().requestedDeliveryTime());
+    }
+
+    @Test
+    void tomorrowDeliveryKeepsItsDateAfterMidnight() {
+        var tonight = LocalDateTime.of(2026, 11, 27, 23, 45).atZone(PARIS).toInstant();
+        clock.advance(Duration.between(NOW, tonight));
+        travelTakes(12);
+        when(ps7.acceptQuote("q-1")).thenReturn(job(Ps7Job.PENDING, null, null));
+        LocalDate tomorrow = LocalDate.of(2026, 11, 28);
+
+        DeliveryInfos infos = service.askForDelivery(new DeliveryRequest(falafel, campus, LocalTime.of(1, 0), "Alice", tomorrow));
+        var sent = ArgumentCaptor.forClass(Ps7DeliveryRequest.class);
+        verify(ps7).requestQuote(sent.capture());
+        assertEquals("2026-11-28T01:00:00+01:00", sent.getValue().requestedDeliveryTime());
+        assertEquals(tomorrow, infos.deliveryDate());
+
+        when(ps7.getOrder(infos.deliveryId())).thenThrow(new Ps7Exception("PS7 cannot be reached", null));
+        service.completeDelivery(infos);
+        service.pollOnce();
+        clock.advance(Duration.ofMinutes(30));
+        service.pollOnce();
+        assertEquals(1, service.ongoingDeliveries());
+        verify(listener, never()).onDeliveryFailure(any());
     }
 
     @Test

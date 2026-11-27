@@ -103,7 +103,9 @@ public class OrderController {
         if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
 
         DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
-        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), userProfile.name());
+        LocalDateTime preparationTime = order.getPreparationTime();
+        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(),
+                order.getDeliveryTime(), userProfile.name(), preparationTime == null ? null : preparationTime.toLocalDate());
         DeliveryInfos infos = deliveryService.askForDelivery(request);
 
         System.out.println("The order is completed.");

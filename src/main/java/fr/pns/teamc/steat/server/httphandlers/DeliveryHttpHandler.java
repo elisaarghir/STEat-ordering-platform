@@ -6,6 +6,7 @@ import fr.pns.teamc.steat.app.Session;
 import fr.pns.teamc.steat.delivery.DeliveryEvent;
 import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
+import fr.pns.teamc.steat.delivery.ps7.HttpDeliveryService;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
 import fr.pns.teamc.steat.server.JaxsonUtils;
@@ -28,6 +29,7 @@ import static fr.pns.teamc.steat.server.httphandlers.HttpRequests.requireMethod;
  * - POST /api/delivery/{orderId}/choose    : chooses the delivery location then the time in one call,
  *                                            body = {"time": "12:30", "location": {"city": "...", "road": "...", "number": 1}}
  * - GET  /api/delivery/{orderId}/tracking  : returns the delivery id and status of a paid order
+ * - POST /api/delivery/{deliveryId}/simulate : accelerates a paid delivery waiting for a courier
  * - POST /api/delivery/status              : the delivery service reports the end of a delivery,
  *                                            body = {"deliveryId": "D1", "status": "FAILED", "arrivalTime": "12:40", "reason": "CLIENT_NOT_FOUND"}
  */
@@ -78,8 +80,17 @@ public class DeliveryHttpHandler implements HttpHandler {
             case "time" -> { requireMethod(method, "POST"); chooseTime(exchange, orders.get(route.id())); }
             case "choose" -> { requireMethod(method, "POST"); choose(exchange, orders.get(route.id())); }
             case "tracking" -> { requireMethod(method, "GET"); tracking(exchange, orders.get(route.id())); }
+            case "simulate" -> { requireMethod(method, "POST"); simulate(exchange, route.id()); }
             default -> throw new ApiException(HttpUtils.NOT_FOUND_CODE, "Unknown route");
         }
+    }
+
+    private void simulate(HttpExchange exchange, String deliveryId) throws IOException {
+        if (!(session.getDeliveryService() instanceof HttpDeliveryService ps7)) {
+            throw new ApiException(409, "This delivery is not handled by PS7.");
+        }
+        DeliveryEvent event = ps7.simulateDelivery(deliveryId);
+        HttpResponses.sendJson(exchange, 202, JaxsonUtils.toJson(event.status()));
     }
 
     private void report(HttpExchange exchange) throws IOException {

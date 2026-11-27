@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
@@ -28,6 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
@@ -47,9 +49,14 @@ public class HttpDeliveryService implements DeliveryService {
     static final int COURIER_MARGIN_MINUTES = 15;
     static final Duration POLLING_INTERVAL = Duration.ofSeconds(5);
     static final Duration GIVE_UP_AFTER = Duration.ofMinutes(30);
+    private static final Duration SIMULATED_PREPARATION = Duration.ofSeconds(2);
     static final String UNAVAILABLE_PREFIX = "UNAVAILABLE-";
 
-    private record Tracked(DeliveryInfos infos, Instant giveUpAt) {}
+    private record Tracked(DeliveryInfos infos, Instant giveUpAt, DeliveryStatus demoStage) {
+        Tracked withDemoStage(DeliveryStatus stage) {
+            return new Tracked(infos, giveUpAt, stage);
+        }
+    }
 
     private final Ps7Client ps7;
     private final Clock clock;
@@ -112,15 +119,16 @@ public class HttpDeliveryService implements DeliveryService {
     public DeliveryInfos askForDelivery(DeliveryRequest request) {
         if (request == null) throw new IllegalArgumentException("Delivery request cannot be null");
         try {
-            String requestedTime = requestedDateTime(request.requestedTime());
+            String requestedTime = deliveryDateTime(request.deliveryDate(), request.requestedTime())
+                    .toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
             Ps7Quote quote = ps7.requestQuote(quoteRequest(request.pickupLocation(), request.deliveryLocation(), requestedTime));
             Ps7Job job = ps7.acceptQuote(quote.id());
             LOGGER.info("PS7 accepted the delivery for " + request.recipientName() + ": job " + job.id());
-            return new DeliveryInfos(request.requestedTime(), request.deliveryLocation(), job.id());
+            return new DeliveryInfos(request.requestedTime(), request.deliveryLocation(), job.id(), request.deliveryDate());
         } catch (Ps7Exception | IllegalArgumentException e) {
             String reference = UNAVAILABLE_PREFIX + UUID.randomUUID();
             LOGGER.log(Level.WARNING, "PS7 refused or could not take the delivery (" + reference + "): " + e.getMessage());
-            return new DeliveryInfos(request.requestedTime(), request.deliveryLocation(), reference);
+            return new DeliveryInfos(request.requestedTime(), request.deliveryLocation(), reference, request.deliveryDate());
         }
     }
 
@@ -134,25 +142,59 @@ public class HttpDeliveryService implements DeliveryService {
 
     public DeliveryEvent completeDelivery(DeliveryInfos infos) {
         if (infos == null) throw new IllegalArgumentException("Delivery infos cannot be null");
-        DeliveryEvent started = new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS);
+        var started = new DeliveryEvent(infos, null, DeliveryStatus.IN_PROGRESS);
         notifyListeners(started);
-
         if (infos.deliveryId().startsWith(UNAVAILABLE_PREFIX)) {
             return finish(infos, DeliveryStatus.FAILED, null, DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE);
         }
-        ongoing.put(infos.deliveryId(), new Tracked(infos, giveUpAt(infos)));
+        ongoing.put(infos.deliveryId(), track(infos));
         return started;
+    }
+
+    public DeliveryEvent simulateDelivery(String deliveryId) {
+        Tracked tracked = ongoing.get(deliveryId);
+        if (tracked == null || tracked.demoStage() != null || !Ps7Job.PENDING.equals(ps7.getOrder(deliveryId).status())) {
+            throw new IllegalStateException("Only a paid delivery waiting for a courier can be simulated.");
+        }
+        Tracked preparing = tracked.withDemoStage(DeliveryStatus.PREPARING);
+        if (!ongoing.replace(deliveryId, tracked, preparing)) {
+            throw new IllegalStateException("The delivery has already changed. Refresh its status.");
+        }
+        Instant readyAt = clock.instant().plus(SIMULATED_PREPARATION);
+        var started = new DeliveryEvent(tracked.infos(), null, DeliveryStatus.PREPARING);
+        notifyListeners(started);
+        CompletableFuture.runAsync(() -> runDemoCourier(deliveryId, readyAt, tracked, preparing));
+        return started;
+    }
+
+    private void runDemoCourier(String deliveryId, Instant readyAt, Tracked original, Tracked preparing) {
+        try {
+            Ps7Job job = ps7.runDemoDelivery(deliveryId, readyAt);
+            Tracked tracked = ongoing.get(deliveryId);
+            if (tracked != null && Ps7Job.DELIVERED.equals(job.status())) {
+                finishTracked(deliveryId, tracked, DeliveryStatus.SUCCESS, arrivalTime(job.deliveredAt()), null);
+            }
+        } catch (Ps7Exception e) {
+            LOGGER.log(Level.WARNING, "The demo courier could not complete delivery " + deliveryId, e);
+            if (ongoing.replace(deliveryId, preparing, original)) {
+                notifyListeners(new DeliveryEvent(original.infos(), null, DeliveryStatus.IN_PROGRESS));
+            }
+        }
     }
 
     public boolean resume(DeliveryInfos infos) {
         if (infos == null || !isPs7Job(infos.deliveryId())) {
             return false;
         }
-        return ongoing.putIfAbsent(infos.deliveryId(), new Tracked(infos, giveUpAt(infos))) == null;
+        return ongoing.putIfAbsent(infos.deliveryId(), track(infos)) == null;
+    }
+
+    private Tracked track(DeliveryInfos infos) {
+        return new Tracked(infos, giveUpAt(infos), null);
     }
 
     private Instant giveUpAt(DeliveryInfos infos) {
-        Instant requested = ZonedDateTime.of(LocalDateTime.now(clock).toLocalDate(), infos.time(), clock.getZone()).toInstant();
+        Instant requested = deliveryDateTime(infos.deliveryDate(), infos.time()).toInstant();
         return requested.plus(GIVE_UP_AFTER);
     }
 
@@ -199,6 +241,10 @@ public class HttpDeliveryService implements DeliveryService {
             finishTracked(jobId, tracked, DeliveryStatus.SUCCESS, arrivalTime(job.deliveredAt()), null);
         } else if (job != null && Ps7Job.FAILED.equals(job.status())) {
             finishTracked(jobId, tracked, DeliveryStatus.FAILED, null, failureStatus(job.failureReason()));
+        } else if (tracked.demoStage() == DeliveryStatus.PREPARING && job != null
+                && Ps7Job.ACCEPTED.equals(job.status()) && job.followId() != null
+                && ongoing.replace(jobId, tracked, tracked.withDemoStage(DeliveryStatus.IN_PROGRESS))) {
+            notifyListeners(new DeliveryEvent(tracked.infos(), null, DeliveryStatus.IN_PROGRESS));
         } else if (clock.instant().isAfter(tracked.giveUpAt())) {
             LOGGER.warning("No news from PS7 for the job " + jobId + " " + GIVE_UP_AFTER.toMinutes() + " min after the requested time: the delivery failed");
             finishTracked(jobId, tracked, DeliveryStatus.FAILED, null, DeliveryFailureStatus.DELIVERY_POINT_UNREACHABLE);
@@ -251,11 +297,8 @@ public class HttpDeliveryService implements DeliveryService {
                 requestedTime);
     }
 
-    private String requestedDateTime(LocalTime time) {
-        if (time == null) throw new IllegalArgumentException("Requested time cannot be null");
-        return ZonedDateTime.of(LocalDateTime.now(clock).toLocalDate(), time, clock.getZone())
-                .toOffsetDateTime()
-                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+    private ZonedDateTime deliveryDateTime(LocalDate date, LocalTime time) {
+        return ZonedDateTime.of(date == null ? LocalDate.now(clock) : date, time, clock.getZone());
     }
 
     private LocalTime arrivalTime(String deliveredAt) {

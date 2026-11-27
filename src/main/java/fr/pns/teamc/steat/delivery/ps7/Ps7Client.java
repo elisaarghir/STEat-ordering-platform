@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 
 public class Ps7Client {
 
@@ -44,6 +45,11 @@ public class Ps7Client {
         return send(post(coreUrl + "/quotes/" + encode(quoteId) + "/accept", ""), Ps7Job.class);
     }
 
+    public Ps7Job runDemoDelivery(String jobId, Instant readyAt) {
+        String url = orderUrl + "/orders/" + encode(jobId) + "/demo?readyAt=" + encode(readyAt.toString());
+        return send(post(url, "", Duration.ofMinutes(3)), Ps7Job.class);
+    }
+
     public Ps7Job getOrder(String jobId) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(orderUrl + "/orders/" + encode(jobId)))
                 .timeout(TIMEOUT)
@@ -53,8 +59,12 @@ public class Ps7Client {
     }
 
     private HttpRequest post(String url, String body) {
+        return post(url, body, TIMEOUT);
+    }
+
+    private HttpRequest post(String url, String body, Duration timeout) {
         return HttpRequest.newBuilder(URI.create(url))
-                .timeout(TIMEOUT)
+                .timeout(timeout)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
