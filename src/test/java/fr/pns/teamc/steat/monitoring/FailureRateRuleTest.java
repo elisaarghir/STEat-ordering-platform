@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -141,6 +143,60 @@ class FailureRateRuleTest {
     @Test
     void testOnlySuccessesGiveNoAlert() {
         assertNull(deliveries(30, 0));
+    }
+
+    private List<DeliveryStatus> saved(int successes, int failures) {
+        List<DeliveryStatus> statuses = new ArrayList<>();
+        for (int i = 0; i < successes; i++) {
+            statuses.add(DeliveryStatus.SUCCESS);
+        }
+        for (int i = 0; i < failures; i++) {
+            statuses.add(DeliveryStatus.FAILED);
+        }
+        return statuses;
+    }
+
+    @Test
+    void testRestoreKeepsTheSavedDeliveries() {
+        rule.restore(saved(7, 2));
+
+        assertEquals(9, rule.deliveries());
+        assertEquals(2, rule.failures());
+        assertFalse(rule.isAboveThreshold());
+    }
+
+    @Test
+    void testRestoredDeliveriesCountForTheNextAlert() {
+        rule.restore(saved(7, 2));
+
+        assertNotNull(deliveries(0, 1));
+    }
+
+    @Test
+    void testRestoreKeepsOnlyTheWindow() {
+        rule.restore(saved(0, 10));
+        rule.restore(saved(25, 0));
+
+        assertEquals(20, rule.deliveries());
+        assertEquals(0, rule.failures());
+    }
+
+    @Test
+    void testNoSecondAlertAfterRestoreAboveThreshold() {
+        rule.restore(saved(7, 3));
+
+        assertTrue(rule.isAboveThreshold());
+        assertNull(deliveries(0, 1));
+    }
+
+    @Test
+    void testRestoreReplacesThePreviousHistory() {
+        deliveries(0, 5);
+
+        rule.restore(saved(2, 0));
+
+        assertEquals(2, rule.deliveries());
+        assertEquals(0, rule.failures());
     }
 
     @Test

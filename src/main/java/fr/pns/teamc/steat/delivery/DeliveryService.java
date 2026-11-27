@@ -14,5 +14,4 @@ public interface DeliveryService {
     void addDeliveryListener(DeliveryEventListener listener);
     void addBadDeliveryListener(BadDeliveryEventListener listener);
     DeliveryEvent completeDelivery(DeliveryInfos infos);
-    DeliveryEvent reportDelivery(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason);
 }

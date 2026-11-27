@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 
 public class FailureRateRule implements AlertRule {
 
@@ -44,6 +45,15 @@ public class FailureRateRule implements AlertRule {
         }
         aboveThreshold = true;
         return new Alert(AlertType.FAILURE_RATE, rate, THRESHOLD, LocalDateTime.now(clock), event.infos().deliveryId());
+    }
+
+    public synchronized void restore(List<DeliveryStatus> finishedDeliveries) {
+        history.clear();
+        int from = Math.max(0, finishedDeliveries.size() - WINDOW);
+        for (DeliveryStatus status : finishedDeliveries.subList(from, finishedDeliveries.size())) {
+            history.addLast(status == DeliveryStatus.FAILED);
+        }
+        aboveThreshold = history.size() >= MIN_DELIVERIES && rate() > THRESHOLD;
     }
 
     public synchronized int deliveries() {
