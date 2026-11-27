@@ -55,10 +55,11 @@ public final class JsonDatabase {
         file = new JsonFile<>(directory.resolve("coo.json"), Data.class);
         if (file.exists()) {
             var data = file.read();
-            catalog.restore(data.restaurants().stream().map(RestaurantData::restore).toList());
+            boolean capacityConfigured = catalog.restore(data.restaurants().stream().map(RestaurantData::restore).toList());
             userManager.restore(data.users().stream().map(u -> UserFactory.restore(u.id(), u.name(), u.location(),
                     u.restaurantId() == null ? null : RestaurantInfos.from(catalog.getRestaurant(u.restaurantId())))).toList());
             restoreOrders(data.orders());
+            if (capacityConfigured) save();
         } else {
             restoreOrders(List.of(JsonFile.readResource("/initial/orders.json", SavedOrder[].class)));
             save();
