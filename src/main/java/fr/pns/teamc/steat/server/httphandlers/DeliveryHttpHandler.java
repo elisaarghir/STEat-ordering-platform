@@ -3,8 +3,6 @@ package fr.pns.teamc.steat.server.httphandlers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import fr.pns.teamc.steat.app.Session;
-import fr.pns.teamc.steat.delivery.DeliveryEvent;
-import fr.pns.teamc.steat.delivery.DeliveryFailureStatus;
 import fr.pns.teamc.steat.delivery.DeliveryStatus;
 import fr.pns.teamc.steat.order.OrderInfos;
 import fr.pns.teamc.steat.other.Location;
@@ -28,8 +26,6 @@ import static fr.pns.teamc.steat.server.httphandlers.HttpRequests.requireMethod;
  * - POST /api/delivery/{orderId}/choose    : chooses the delivery location then the time in one call,
  *                                            body = {"time": "12:30", "location": {"city": "...", "road": "...", "number": 1}}
  * - GET  /api/delivery/{orderId}/tracking  : returns the delivery id and status of a paid order
- * - POST /api/delivery/status              : the delivery service reports the end of a delivery,
- *                                            body = {"deliveryId": "D1", "status": "FAILED", "arrivalTime": "12:40", "reason": "CLIENT_NOT_FOUND"}
  */
 public class DeliveryHttpHandler implements HttpHandler {
 
@@ -50,10 +46,6 @@ public class DeliveryHttpHandler implements HttpHandler {
 
     public record TrackingResponse(UUID orderId, String deliveryId, DeliveryStatus status) {}
 
-    public record DeliveryReport(String deliveryId, DeliveryStatus status, LocalTime arrivalTime, DeliveryFailureStatus reason) {}
-
-    public record DeliveryReportResponse(String deliveryId, DeliveryStatus status, LocalTime arrivalTime) {}
-
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         HttpRequests.dispatch(exchange, BASE_PATH, logger, this::route);
@@ -63,11 +55,6 @@ public class DeliveryHttpHandler implements HttpHandler {
         if (sub.equals("/locations")) {
             requireMethod(method, "GET");
             HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getDeliveryLocations()));
-            return;
-        }
-        if (sub.equals("/status")) {
-            requireMethod(method, "POST");
-            report(exchange);
             return;
         }
 
@@ -80,18 +67,6 @@ public class DeliveryHttpHandler implements HttpHandler {
             case "tracking" -> { requireMethod(method, "GET"); tracking(exchange, orders.get(route.id())); }
             default -> throw new ApiException(HttpUtils.NOT_FOUND_CODE, "Unknown route");
         }
-    }
-
-    private void report(HttpExchange exchange) throws IOException {
-        DeliveryReport report = readBody(exchange, DeliveryReport.class);
-        if (report.deliveryId() == null || report.status() == null) {
-            throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Fields 'deliveryId' and 'status' are required");
-        }
-        DeliveryEvent event = session.getDeliveryService()
-                .reportDelivery(report.deliveryId(), report.status(), report.arrivalTime(), report.reason());
-        logger.info("Delivery " + report.deliveryId() + " reported " + event.status());
-        DeliveryReportResponse response = new DeliveryReportResponse(event.infos().deliveryId(), event.status(), event.actualArrivalTime());
-        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(response));
     }
 
     private void times(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
