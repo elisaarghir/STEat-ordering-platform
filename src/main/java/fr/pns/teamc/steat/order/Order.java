@@ -11,6 +11,9 @@ import java.util.List;
 
 public class Order {
 
+    private java.util.UUID id = java.util.UUID.randomUUID();
+    public java.util.UUID getId() { return id; }
+
     private final List<OrderItem> items = new ArrayList<>();
     private final Restaurant restaurant;
     private final int previousOrderSameRestaurant;
@@ -30,8 +33,30 @@ public class Order {
         this.previousOrderSameRestaurant = previousOrderSameRestaurant;
     }
 
+    private Runnable onChange = () -> {};
+    public void onChange(Runnable listener) { onChange = listener; }
+
+    public record ItemData(fr.pns.teamc.steat.catalog.Dish dish, int amount, int totalPrice) {}
+    public record Data(java.util.UUID id, java.util.UUID restaurantId, int previousOrders, List<ItemData> items,
+                       LocalDateTime preparationTime, LocalTime deliveryTime, Location deliveryLocation, boolean validated) {
+        public Order restore(Restaurant restaurant) {
+            var order = new Order(previousOrders, restaurant);
+            order.id = id;
+            items.forEach(i -> order.items.add(new OrderItem(order, i.dish(), i.amount(), i.totalPrice())));
+            order.preparationTime = preparationTime; order.deliveryTime = deliveryTime;
+            order.deliveryLocation = deliveryLocation; order.validated = validated;
+            return order;
+        }
+    }
+    public Data snapshot() {
+        return new Data(id, restaurant.getId(), previousOrderSameRestaurant, items.stream()
+                .map(i -> new ItemData(i.dish(), i.amount(), i.getTotalPrice())).toList(),
+                preparationTime, deliveryTime, deliveryLocation, validated);
+    }
+
     public void addDish(Dish dish, int amount) {
         items.add(new OrderItem(this, dish, amount));
+        onChange.run();
     }
 
     public List<OrderItem> getOrderItems() {
@@ -53,6 +78,7 @@ public class Order {
     void setPreparationTime(LocalDateTime preparationTime) {
         if (preparationTime == null) throw new IllegalArgumentException("Preparation time cannot be null");
         this.preparationTime = preparationTime;
+        onChange.run();
     }
 
     public LocalTime getDeliveryTime() {
@@ -63,6 +89,7 @@ public class Order {
         if (deliveryTime == null) throw new IllegalArgumentException("Delivery time cannot be null");
         checkNotValidated();
         this.deliveryTime = deliveryTime;
+        onChange.run();
     }
 
     public Location getDeliveryLocation() {
@@ -73,6 +100,7 @@ public class Order {
         if (deliveryLocation == null) throw new IllegalArgumentException("Delivery location cannot be null");
         checkNotValidated();
         this.deliveryLocation = deliveryLocation;
+        onChange.run();
     }
 
     public boolean isValidated() {
@@ -84,6 +112,7 @@ public class Order {
         if (deliveryTime == null) throw new IllegalStateException("A delivery time must be chosen before validation");
         if (deliveryLocation == null) throw new IllegalStateException("A delivery location must be chosen before validation");
         validated = true;
+        onChange.run();
     }
 
     private void checkNotValidated() {

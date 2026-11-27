@@ -8,10 +8,6 @@ import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
 import fr.pns.teamc.steat.monitoring.FailureRateRule;
 import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
 import fr.pns.teamc.steat.monitoring.delivery.BadDeliveryMonitor;
-import fr.pns.teamc.steat.monitoring.DelayRule;
-import fr.pns.teamc.steat.monitoring.DeliveryMonitor;
-import fr.pns.teamc.steat.monitoring.FailureRateRule;
-import fr.pns.teamc.steat.monitoring.LoggerAdministratorNotifier;
 import fr.pns.teamc.steat.order.OrderController;
 import fr.pns.teamc.steat.payment.ExternalPaymentService;
 import fr.pns.teamc.steat.payment.PaymentService;
@@ -37,12 +33,14 @@ public class App {
 
     private App(){
         orderController = new OrderController(this);
-        catalogService = new CatalogService(true);
+        boolean seed = !Boolean.getBoolean("steat.persistence") || !java.nio.file.Files.exists(java.nio.file.Path.of(
+                System.getProperty("steat.dataDir", "data"), "coo.json"));
+        catalogService = new CatalogService(seed);
         deliveryService = Boolean.getBoolean("steat.demo")
                 ? new ExternalDeliveryService(ExternalDeliveryService.ALL_DAY_SLOTS)
                 : new ExternalDeliveryService();
         paymentService = new ExternalPaymentService();
-        userManager = new UserManager();
+        userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
         deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
         deliveryService.addDeliveryListener(new DeliveryMonitor(List.of(new DelayRule(), new FailureRateRule()), new LoggerAdministratorNotifier()));

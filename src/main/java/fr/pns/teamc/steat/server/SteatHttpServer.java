@@ -22,15 +22,16 @@ public class SteatHttpServer {
     private static final Logger logger = Logger.getLogger("SteatHttpServer");
 
     private HttpServer server;
-    private DemoOrders demo;
 
     public static void main(String[] args) throws IOException {
         //demo mode, so we can test the server anytime with the time slots in ExternalDeliveryService
         //will be deleted after integration with the real delivery system
         System.setProperty("steat.demo", "true");
+        System.setProperty("steat.persistence", "true");
         Session session = App.createSession();
+        new fr.pns.teamc.steat.persistence.JsonDatabase(session,
+                java.nio.file.Path.of(System.getProperty("steat.dataDir", "data")));
         var http = new SteatHttpServer();
-        if (Boolean.parseBoolean(System.getProperty("steat.populate", "true"))) http.demo = DemoOrders.populate(session);
         Runtime.getRuntime().addShutdownHook(new Thread(http::stop));
         http.start(Integer.getInteger("steat.port", DEFAULT_PORT), session);
     }
@@ -52,7 +53,6 @@ public class SteatHttpServer {
     }
 
     public void stop() {
-        if (demo != null) demo.close();
         if (server != null) server.stop(0);
     }
 }

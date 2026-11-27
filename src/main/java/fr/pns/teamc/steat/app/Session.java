@@ -77,12 +77,8 @@ public class Session {
         return APP_INSTANCE.getOrderController().getOrderSaver().getOrders(userProfile);
     }
 
-    public void populateOrders(List<OrderInfos> orders) {
-        APP_INSTANCE.getOrderController().getOrderSaver().populate(orders);
-    }
-
-    public void updateDelivery(fr.pns.teamc.steat.delivery.DeliveryEvent event) {
-        APP_INSTANCE.getOrderController().getOrderSaver().onDeliveryUpdate(event);
+    public fr.pns.teamc.steat.order.OrderSaver getOrderSaver() {
+        return APP_INSTANCE.getOrderController().getOrderSaver();
     }
 
     public Catalog getCatalog() {

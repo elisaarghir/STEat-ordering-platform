@@ -15,14 +15,30 @@ public class OrderStore {
 
     private final Map<UUID, Entry> entries = new ConcurrentHashMap<>();
     private final Session session;
+    private final fr.pns.teamc.steat.persistence.JsonFile<Data> file;
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("deliveryId")
+    public record StoredEntry(UUID id, UUID userId, Order.Data order) {}
+    public record Data(java.util.List<StoredEntry> entries) {}
 
     public OrderStore(Session session) {
         this.session = session;
+        file = Boolean.getBoolean("steat.persistence") ? new fr.pns.teamc.steat.persistence.JsonFile<>(
+                java.nio.file.Path.of(System.getProperty("steat.dataDir", "data"), "draft-orders.json"), Data.class) : null;
+        if (file != null && file.exists()) for (var data : file.read().entries()) {
+            var user = session.getUserManager().findById(data.userId()).orElseThrow();
+            var paid = session.getPreviousOrders(user).filter(o -> o.kart().getFirst().order().getId().equals(data.order().id())).findFirst();
+            var order = paid.isPresent() ? paid.get().kart().getFirst().order()
+                    : data.order().restore(session.getRestaurant(data.order().restaurantId()));
+            entries.put(data.id(), new Entry(data.id(), user, order));
+            order.onChange(this::save);
+        }
     }
 
     Entry add(UserProfile user, Order order) {
         Entry entry = new Entry(UUID.randomUUID(), user, order);
         entries.put(entry.id(), entry);
+        order.onChange(this::save);
+        save();
         return entry;
     }
 
@@ -42,9 +58,15 @@ public class OrderStore {
 
     OrderInfos saved(Entry entry) {
         return session.getPreviousOrders(entry.user())
-                .filter(infos -> infos.kart().equals(entry.order().getOrderItems()))
+                .filter(infos -> !infos.kart().isEmpty() && infos.kart().getFirst().order().getId().equals(entry.order().getId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private synchronized void save() {
+        if (file == null) return;
+        file.write(new Data(entries.values().stream()
+                .map(e -> new StoredEntry(e.id(), e.user().id(), e.order().snapshot())).toList()));
     }
 
     OrderResponse toResponse(Entry entry) {

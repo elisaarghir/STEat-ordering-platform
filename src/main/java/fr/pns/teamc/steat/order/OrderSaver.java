@@ -13,6 +13,11 @@ import java.util.stream.Stream;
 
 public class OrderSaver implements DeliveryEventListener {
     private List<OrderInfos> orders;
+    private Runnable onChange = () -> {};
+
+    public void onChange(Runnable listener) { onChange = listener; }
+    public List<OrderInfos> all() { return List.copyOf(orders); }
+    public void restore(List<OrderInfos> values) { orders = new CopyOnWriteArrayList<>(values); }
 
     public OrderSaver(){
         orders = new CopyOnWriteArrayList<>();
@@ -23,14 +28,11 @@ public class OrderSaver implements DeliveryEventListener {
         return orders.stream().filter(o -> o.userProfile().equals(userProfile));
     }
 
-    public void populate(List<OrderInfos> samples) {
-        if (orders.isEmpty()) orders.addAll(samples);
-    }
-
     public void saveOrder(Order order, DeliveryInfos deliveryInfos, UserProfile userProfile){
         OrderInfos orderInfos = new OrderInfos(deliveryInfos, order.getOrderItems(), userProfile, order.getRestaurant(), DeliveryStatus.PENDING);
 
         orders.add(orderInfos);
+        onChange.run();
     }
 
     public void onDeliveryUpdate(DeliveryEvent event) {
@@ -47,6 +49,7 @@ public class OrderSaver implements DeliveryEventListener {
             OrderInfos orderInfos = orders.get(i);
             if (orderInfos.deliveryInfos().deliveryId().equals(deliveryId)) {
                 orders.set(i, orderInfos.withDeliveryStatus(event.status()));
+                onChange.run();
             }
         }
     }
