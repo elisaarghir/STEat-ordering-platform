@@ -41,6 +41,7 @@ public class App {
     private final CatalogService catalogService;
     private final DeliveryService deliveryService;
     private final PaymentService paymentService;
+    private final BadDeliveryMonitor badDeliveryMonitor;
     private final UserManager userManager;
     private final RecommendationStrategy recommendationStrategy;
     private final FailureRateRule failureRateRule;
@@ -56,7 +57,8 @@ public class App {
         catalogService = new CatalogService(seed);
         userManager = new UserManager(seed);
         deliveryService.addDeliveryListener(orderController.getOrderSaver());
-        deliveryService.addBadDeliveryListener(new BadDeliveryMonitor(this));
+        badDeliveryMonitor = new BadDeliveryMonitor(paymentService);
+        deliveryService.addBadDeliveryListener(badDeliveryMonitor);
         failureRateRule = new FailureRateRule();
         alertStore = new AlertStore();
         AdministratorNotifier notifier = new MultiAdministratorNotifier(List.of(new LoggerAdministratorNotifier(), alertStore));
@@ -109,6 +111,7 @@ public class App {
     public CatalogService getCatalogService(){return catalogService;}
     public DeliveryService getDeliveryService(){return deliveryService;}
     public PaymentService getPaymentService(){return paymentService;}
+    public BadDeliveryMonitor getBadDeliveryMonitor() { return badDeliveryMonitor; }
     public UserManager getUserManager(){return userManager;}
     public RecommendationStrategy getRecommendationStrategy(){return recommendationStrategy;}
     public FailureRateRule getFailureRateRule(){return failureRateRule;}

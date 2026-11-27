@@ -1,37 +1,39 @@
 Feature: Bad delivery monitoring
-  The delivery service tracks deliveries and notifies the system when an incident occurs.
-  Depending on the cause of the failure, the student is informed and the refund policy applies.
+  The system resolves a delivery incident according to its cause
+  and records the result of any refund separately from delivery tracking.
 
   Background:
-    Given a bad delivery monitor
-
-  Scenario Outline: The student is always told that the order could not be completed
-    When the delivery service reports a failed delivery with the status "<status>"
-    Then the student is told "Could not complete the order."
-    And the student is told "<explanation>"
-
-    Examples:
-      | status                     | explanation                                |
-      | CANCELLED_BY_USER          | The client cancelled it.                   |
-      | CANCELLED_BY_STAFF         | The restaurant's staff cancelled it.       |
-      | CLIENT_NOT_FOUND           | The client was not at the pickup location. |
-      | DELIVERY_POINT_UNREACHABLE | The delivery point is unreachable.         |
+    Given a paid order out for delivery
 
   Scenario: The student did not show up
     When the delivery service reports a failed delivery with the status "CLIENT_NOT_FOUND"
-    Then the student is told "Refund is not possible."
-    And no refund is requested
+    And the student requests a refund
+    Then the incident resolution is "CLOSED_NO_REFUND"
+    And the payment service receives 0 refund requests
 
-  Scenario: The delivery point is closed or unreachable
-    When the delivery service reports a failed delivery with the status "DELIVERY_POINT_UNREACHABLE"
-    Then the student is told "You can ask for a full refund or another pickup location, without extra fees."
+  Scenario Outline: An automatic refund is issued after a delivery failure
+    Given the payment service accepts the refund
+    When the delivery service reports a failed delivery with the status "<reason>"
+    Then the incident resolution is "CANCELLED_REFUNDED"
+    And the payment service receives 1 refund requests
 
-  Scenario: The order is cancelled by the user
-    When the delivery service reports a failed delivery with the status "CANCELLED_BY_USER"
-    Then the student is told "Refund is not possible."
-    And no refund is requested
+    Examples:
+      | reason                     |
+      | DELIVERY_POINT_UNREACHABLE |
+      | CANCELLED_BY_STAFF         |
 
-  Scenario: The order is cancelled by the restaurant staff
-    When the delivery service reports a failed delivery with the status "CANCELLED_BY_STAFF"
-    Then the student is told "You'll be fully refunded."
-    And a refund is requested
+  Scenario: Student cancellation and a later delivery failure trigger one refund
+    Given the payment service accepts the refund
+    When the student cancels the delivery
+    And the delivery service reports a failed delivery with the status "DELIVERY_POINT_UNREACHABLE"
+    Then the incident resolution is "CANCELLED_REFUNDED"
+    And the payment service receives 1 refund requests
+
+  Scenario: The student can retry after the payment service refuses a refund
+    Given the payment service refuses the refund
+    When the student cancels the delivery
+    Then the incident resolution is "REFUND_FAILED"
+    Given the payment service accepts the refund
+    When the student requests a refund
+    Then the incident resolution is "CANCELLED_REFUNDED"
+    And the payment service receives 2 refund requests
