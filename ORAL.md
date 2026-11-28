@@ -49,7 +49,13 @@
   - Limit: the quality of the suggestions depends on a small model and on the amount of dishes and past orders, which is low in the demo data.
 
 ## Amine BOUROUINA — R5*
-- My commits appear under the name(s) / address(es):
+- My commits appear under the name(s) / address(es): trucmuchefr / Amine BOUROUINA <amine.bourouina@etu.univ-cotedazur.fr>
 - Demo in 3 steps (what we will see on screen):
-- What does not work or is simulated:
+  1. I order two portions of Spaghetti Carbonara from Pasta Palace. The workload policy lets two available cooks prepare both dishes in parallel. At checkout, I show the earliest delivery slot and confirm the order.
+  2. I order the same two portions from PolyPizza for the same address. Its fixed-slot policy skips the first kitchen slot because it can take only one dish. The next slot can take both dishes. I show the resulting delivery slot and confirm the order.
+  3. On the second order's tracking page, I use the **Simulate delivery** slider. I show the status move from preparation to delivery, the courier traveling along the map route, and the final delivered status. I point out the same delivery ID in the STEat and PS7 logs.
+- Before the demo, check that both restaurants appear in the demo catalog. Make sure Pasta Palace has two available cooks and configure two future kitchen slots during PolyPizza's opening hours, with room for one dish and two dishes, respectively. Open the STEat and PS7 log windows.
+- What does not work or is simulated: payment is simulated. The tracking demo uses two seconds of preparation and five seconds of courier movement along the route calculated by PS7.
 - (optional) 1 design choice I am proud of, 1 known limit:
+  - Choice: each restaurant can use a fixed-slot or workload-based policy. Looking up slots leaves the preparation schedule untouched, and a successful payment reserves kitchen capacity.
+  - Limit: changing the number of cooks or the capacity of a preparation slot requires editing the backend configuration.
