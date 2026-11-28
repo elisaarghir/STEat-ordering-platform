@@ -43,7 +43,7 @@ public class Restaurant {
     }
 
     public Restaurant(String name, Location location){
-        this(name, RestaurantType.RESTAURANT, location);
+        this(name, RestaurantType.ITALIAN, location);
     }
 
     public UUID getId() {

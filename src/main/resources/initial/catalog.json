@@ -2,7 +2,7 @@
   {
     "id": "f2be5e8c-30cc-5f52-8230-d5bc9eb09c59",
     "name": "Pasta Palace",
-    "restaurantType": "RESTAURANT",
+    "restaurantType": "ITALIAN",
     "location": {
       "city": "Caluire-et-Cuire",
       "road": "Rue Pasteur",
@@ -30,7 +30,7 @@
   {
     "id": "d2c63d79-9ea9-5a08-a206-5cf8371dae42",
     "name": "Burger Kung",
-    "restaurantType": "RESTAURANT",
+    "restaurantType": "AMERICAN",
     "location": {
       "city": "Lyon",
       "road": "Avenue Leclerc",
@@ -58,7 +58,7 @@
   {
     "id": "0e20bb5c-ed2f-50e6-bad7-27c10869420f",
     "name": "Falafel",
-    "restaurantType": "RESTAURANT",
+    "restaurantType": "MIDDLE_EASTERN",
     "location": {
       "city": "Caluire-et-Cuire",
       "road": "Rue Abbé Lemire",
@@ -93,7 +93,7 @@
   {
     "id": "0eb1ca00-04dd-5404-852e-8229a5a3228e",
     "name": "PolyPizza",
-    "restaurantType": "RESTAURANT",
+    "restaurantType": "ITALIAN",
     "location": {
       "city": "Lyon",
       "road": "Rue du Campus",

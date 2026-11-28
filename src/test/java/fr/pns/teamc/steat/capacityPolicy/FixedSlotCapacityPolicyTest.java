@@ -29,7 +29,7 @@ class FixedSlotCapacityPolicyTest {
 
     @BeforeEach
     void setUp() {
-        restaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, mock(Location.class));
+        restaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, mock(Location.class));
         restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
         monday = LocalDate.of(2026, 10, 12);
         firstSlot = new TimeSlot(monday.atTime(12, 0), monday.atTime(12, 30));

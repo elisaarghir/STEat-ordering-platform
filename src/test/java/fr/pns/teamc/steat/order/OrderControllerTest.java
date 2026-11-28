@@ -64,7 +64,7 @@ class OrderControllerTest {
         orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
         calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese");
-        pizzeria = new Restaurant("Les choix d'Anna", RestaurantType.RESTAURANT, new Location("Nice","Boulevard Carnot",23));
+        pizzeria = new Restaurant("Les choix d'Anna", RestaurantType.ITALIAN, new Location("Nice","Boulevard Carnot",23));
     }
 
     // OrderController can be instantiated
@@ -544,7 +544,7 @@ class OrderControllerTest {
     // R6 – previous orders from different restaurant don't count
     @Test
     void testPreviousOrdersFromDifferentRestaurantNotCounted() {
-        Restaurant otherRestaurant = new Restaurant("Other", RestaurantType.RESTAURANT,
+        Restaurant otherRestaurant = new Restaurant("Other", RestaurantType.ITALIAN,
                 new Location("Nice", "Other Street", 5));
 
         pizzeria.addDiscount(0);
@@ -629,7 +629,7 @@ class OrderControllerTest {
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
         UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
-        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.ITALIAN, new Location("Nice", "foo", 1));
 
         assertTrue(controller.getRecommendations(controller.createOrder(user, restaurant)).isEmpty());
         verifyNoInteractions(strategy);
@@ -643,7 +643,7 @@ class OrderControllerTest {
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
         UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
-        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.ITALIAN, new Location("Nice", "foo", 1));
         Order order = controller.createOrder(user, restaurant);
         order.addDish(margherita, 1);
         when(strategy.suggest(order)).thenReturn(List.of(calzone));
@@ -719,7 +719,7 @@ class OrderControllerTest {
     }
 
     private Restaurant restaurantWithPolicy(CapacityPolicy capacityPolicy) {
-        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
+        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
         configuredRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
         configuredRestaurant.setCapacityPolicy(capacityPolicy);
         return configuredRestaurant;
