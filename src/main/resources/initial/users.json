@@ -96,7 +96,7 @@
     "restaurantInfos": {
       "id": "f2be5e8c-30cc-5f52-8230-d5bc9eb09c59",
       "name": "Pasta Palace",
-      "restaurantType": "RESTAURANT",
+      "restaurantType": "ITALIAN",
       "location": {
         "city": "Caluire-et-Cuire",
         "road": "Rue Pasteur",
