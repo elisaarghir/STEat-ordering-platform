@@ -5,10 +5,16 @@
 - Connection to the delivery service: `HttpDeliveryService` →  `Ps7Client` → `POST /delivery/request` and `POST /quotes/{id}/accept` (Core), then `GET /orders/{id}` every 5 s (Order) (timeout 60 s); no answer → the order stays paid, its delivery is `FAILED` (`DELIVERY_POINT_UNREACHABLE`) and it is refunded;
 
 ## Théo HUYNH — R6*
-- My commits appear under the name(s) / address(es):
+- My commits appear under the name(s) / address(es): theohyh <theo.huynh@etu.unice.fr>
 - Demo in 3 steps (what we will see on screen):
+  1. Postman + Front : add discount with a staff user and see it in the pages. 
+  2. Front : full ordering flow : Select BurgerKung restaurant -> Select 3 Cheeseburger -> checkout -> confirm. Check the statut.
+  3. How I get estimation time for restaurant presentation : explain flow from front (developper tools)
 - What does not work or is simulated:
+  Add a discount by a staff is simulated because I don't have an interface for staff user 
 - (optional) 1 design choice I am proud of, 1 known limit:
+  I'm proud of restaurant and menu presentation
+  For a known limit : security.
 
 ## Bilel MAHDJOUB — D5*
 - My commits appear under the name(s) / address(es): Bilel MAHDJOUB <bilel.mahdjoub@etu.unice.fr> and maybe bilhox <lodyvanwilderman@gmail.com>. (It seems my credentials conflicted, so commit got pushed by the school account, and authored by personal account)
