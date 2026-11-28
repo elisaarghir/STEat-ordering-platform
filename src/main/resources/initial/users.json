@@ -82,5 +82,44 @@
       "longitude": 4.840034
     },
     "restaurantInfos": null
+  },
+  {
+    "id": "b1f2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Mario",
+    "location": {
+      "city": "Caluire-et-Cuire",
+      "road": "Rue de l'Oratoire",
+      "number": 0,
+      "latitude": 45.784258,
+      "longitude": 4.840034
+    },
+    "restaurantInfos": {
+      "id": "f2be5e8c-30cc-5f52-8230-d5bc9eb09c59",
+      "name": "Pasta Palace",
+      "restaurantType": "RESTAURANT",
+      "location": {
+        "city": "Caluire-et-Cuire",
+        "road": "Rue Pasteur",
+        "number": 0,
+        "latitude": 45.790296,
+        "longitude": 4.841807
+      },
+      "dishes": [
+        {
+          "name": "Spaghetti Carbonara",
+          "cost": 12,
+          "description": "Classic Italian pasta with creamy sauce",
+          "preparationTime": 15,
+          "category": "MAIN"
+        },
+        {
+          "name": "Tiramisu",
+          "cost": 6,
+          "description": "Traditional homemade Italian dessert",
+          "preparationTime": 10,
+          "category": "DESSERT"
+        }
+      ]
+    }
   }
 ]
