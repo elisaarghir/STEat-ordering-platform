@@ -144,7 +144,8 @@ public class PlaceOrderStepdefs {
 
     @Then("the delivery is requested for the chosen time and location")
     public void theDeliveryIsRequestedForTheChosenTimeAndLocation() {
-        DeliveryRequest expected = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), student.name());
+        DeliveryRequest expected = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(),
+                order.getDeliveryTime(), student.name(), READY_AT.toLocalDate());
         verify(deliveryService).askForDelivery(expected);
     }
 
