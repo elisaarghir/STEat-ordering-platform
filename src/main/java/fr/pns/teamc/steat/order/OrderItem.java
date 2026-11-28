@@ -36,6 +36,10 @@ public class OrderItem {
         this(new Order(nbPreviousOrder, restaurant), dish, amount);
     }
 
+    OrderItem(Order order, Dish dish, int amount, int totalPrice) {
+        this.order = order; this.dish = dish; this.amount = amount; this.totalPrice = totalPrice;
+    }
+
     private int computePrice(int nbPreviousOrder){
         return dish.cost()*amount*(100-getRestaurant().getTotalDiscount(nbPreviousOrder))/100;
     }

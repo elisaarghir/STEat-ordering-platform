@@ -209,18 +209,18 @@ class CatalogServiceTest {
 
     @Test
     void testCatalogFilterByType() {
-        catalogService.addRestaurant(new Restaurant("CrousU", RestaurantType.CROUS, location));
-        catalogService.addRestaurant(new Restaurant("PolyPizza", RestaurantType.RESTAURANT, location));
-        catalogService.addRestaurant(new Restaurant("FastPock", RestaurantType.FASTFOOD, location));
+        catalogService.addRestaurant(new Restaurant("Falafel", RestaurantType.MIDDLE_EASTERN, location));
+        catalogService.addRestaurant(new Restaurant("PolyPizza", RestaurantType.ITALIAN, location));
+        catalogService.addRestaurant(new Restaurant("FastPock", RestaurantType.AMERICAN, location));
 
         Catalog catalog = catalogService.getCatalog();
 
-        List<RestaurantInfos> crous = catalog.byType(RestaurantType.CROUS).toList();
-        assertEquals(1, crous.size());
-        assertEquals("CrousU", crous.get(0).name());
+        List<RestaurantInfos> middleEastern = catalog.byType(RestaurantType.MIDDLE_EASTERN).toList();
+        assertEquals(1, middleEastern.size());
+        assertEquals("Falafel", middleEastern.get(0).name());
 
-        List<RestaurantInfos> fastfood = catalog.byType(RestaurantType.FASTFOOD).toList();
-        assertEquals(1, fastfood.size());
+        List<RestaurantInfos> american = catalog.byType(RestaurantType.AMERICAN).toList();
+        assertEquals(1, american.size());
     }
 
     @Test
@@ -309,7 +309,7 @@ class CatalogServiceTest {
 
     @Test
     void testRestaurantInfosRecord() {
-        Restaurant restaurant = new Restaurant("PolyPizza", RestaurantType.FASTFOOD, location);
+        Restaurant restaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, location);
         catalogService.addRestaurant(restaurant);
         UserProfile staff = userFactory.createStaff("Pierre", location, RestaurantInfos.from(restaurant));
         catalogService.addDish(staff, new Dish("Margherita", 12, "Tomato, mozzarella, basil"));
@@ -317,7 +317,7 @@ class CatalogServiceTest {
         RestaurantInfos infos = RestaurantInfos.from(catalogService.getRestaurant("PolyPizza"));
 
         assertEquals("PolyPizza", infos.name());
-        assertEquals(RestaurantType.FASTFOOD, infos.restaurantType());
+        assertEquals(RestaurantType.ITALIAN, infos.restaurantType());
         assertEquals(location, infos.location());
         assertEquals(1, infos.dishes().size());
     }

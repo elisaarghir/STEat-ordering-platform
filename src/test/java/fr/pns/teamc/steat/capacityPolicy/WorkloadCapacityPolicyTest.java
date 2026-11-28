@@ -27,7 +27,7 @@ class WorkloadCapacityPolicyTest {
 
     @BeforeEach
     void setUp() {
-        restaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, mock(Location.class));
+        restaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, mock(Location.class));
         monday = LocalDate.of(2026, 10, 12);
         restaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2), new OpeningHours(LocalTime.of(18, 0), LocalTime.of(22, 0), 3)));
         restaurant.setCapacityPolicy(new WorkloadCapacityPolicy());
@@ -74,7 +74,7 @@ class WorkloadCapacityPolicyTest {
         Order order = orderWithDishes("Margherita", 30, 2);
         assertEquals(monday.atTime(12, 30), restaurant.getPreparationTime(order, monday.atTime(12, 0)));
 
-        Restaurant oneCookRestaurant = new Restaurant("SoloPizza", RestaurantType.RESTAURANT, mock(Location.class));
+        Restaurant oneCookRestaurant = new Restaurant("SoloPizza", RestaurantType.ITALIAN, mock(Location.class));
         oneCookRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 1)));
         oneCookRestaurant.setCapacityPolicy(new WorkloadCapacityPolicy());
         Order oneCookOrder = new Order(oneCookRestaurant);

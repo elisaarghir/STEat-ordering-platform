@@ -38,6 +38,14 @@ public class OrderController {
         return APP_INSTANCE.getRecommendationStrategy().suggest(order);
     }
 
+    /** Same, but the strategy may use the habits of the user (past orders). */
+    public List<Dish> getRecommendations(UserProfile user, Order order){
+        if (order.getOrderItems().isEmpty()){
+            return List.of();
+        }
+        return APP_INSTANCE.getRecommendationStrategy().suggest(user, order);
+    }
+
     public OrderSaver getOrderSaver(){
         return orderSaver;
     }
@@ -47,10 +55,14 @@ public class OrderController {
     }
 
     public List<LocalTime> getAvailableDeliveryTimes(Order order, LocalDateTime evaluationTime){
+        Location deliveryLocation = order.getDeliveryLocation();
+        if (deliveryLocation == null){
+            throw new IllegalStateException("Choose the delivery location before the delivery time");
+        }
         Restaurant restaurant = order.getRestaurant();
         LocalDateTime readyAt = evaluationTime;
         if (restaurant.getCapacityPolicy() != null) readyAt = restaurant.getPreparationTime(order, evaluationTime);
-        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, readyAt);
+        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, deliveryLocation, readyAt);
     }
 
     public List<Location> getDeliveryLocations(){
@@ -99,7 +111,9 @@ public class OrderController {
         if (restaurant.getCapacityPolicy() != null) order.setPreparationTime(restaurant.reservePreparation(order, evaluationTime));
 
         DeliveryService deliveryService = APP_INSTANCE.getDeliveryService();
-        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(), order.getDeliveryTime(), userProfile.name());
+        LocalDateTime preparationTime = order.getPreparationTime();
+        DeliveryRequest request = new DeliveryRequest(restaurant.getLocation(), order.getDeliveryLocation(),
+                order.getDeliveryTime(), userProfile.name(), preparationTime == null ? null : preparationTime.toLocalDate());
         DeliveryInfos infos = deliveryService.askForDelivery(request);
 
         System.out.println("The order is completed.");

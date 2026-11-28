@@ -285,7 +285,7 @@ public class CatalogHttpHandler implements HttpHandler {
             return RestaurantType.valueOf(raw.toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpUtils.BAD_REQUEST_CODE,
-                    "Type invalide, valeurs possibles : CROUS, RESTAURANT, FASTFOOD, FOODTRUCK");
+                    "Type invalide, valeurs possibles : ITALIAN, AMERICAN, MIDDLE_EASTERN");
         }
     }
 

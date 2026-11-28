@@ -8,7 +8,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 public interface DeliveryService {
-    List<LocalTime> getAvailableSlots(Restaurant restaurant, LocalDateTime readyAt);
+    List<LocalTime> getAvailableSlots(Restaurant restaurant, Location deliveryLocation, LocalDateTime readyAt);
     List<Location> getDeliveryLocations();
     DeliveryInfos askForDelivery(DeliveryRequest request);
     void addDeliveryListener(DeliveryEventListener listener);

@@ -25,6 +25,11 @@ Feature: alert the campus administrators about delivery problems
     Then the administrators receive no alert
 
   Scenario: A failure rate above 20 percent
-    When 15 deliveries succeed
+    When 7 deliveries succeed
+    And 3 deliveries fail
+    Then the administrators receive a "FAILURE_RATE" alert with the value 30
+
+  Scenario: The failure rate alert is sent only once
+    When 7 deliveries succeed
     And 5 deliveries fail
-    Then the administrators receive a "FAILURE_RATE" alert with the value 25
+    Then the administrators receive 1 "FAILURE_RATE" alert

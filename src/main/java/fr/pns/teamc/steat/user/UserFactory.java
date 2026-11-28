@@ -27,6 +27,15 @@ public final class UserFactory {
         return user;
     }
 
+    static java.util.List<UserProfile> initialUsers() {
+        return java.util.List.of(fr.pns.teamc.steat.persistence.JsonFile.readResource(
+                "/initial/users.json", UserProfileImpl[].class));
+    }
+
+    public static UserProfile restore(UUID id, String name, Location location, RestaurantInfos restaurantInfos) {
+        return new UserProfileImpl(id, name, location, restaurantInfos);
+    }
+
     // MODIFIÉ : ajout du composant "id" en premier
     private record UserProfileImpl(UUID id, String name, Location location, RestaurantInfos restaurantInfos) implements UserProfile {}
 }

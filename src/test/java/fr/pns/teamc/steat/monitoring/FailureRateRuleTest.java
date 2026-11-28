@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +61,17 @@ class FailureRateRuleTest {
         Alert alert = deliveries(7, 3);
 
         assertNotNull(alert);
-        assertEquals(new Alert(AlertType.FAILURE_RATE, 30.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0)), alert);
+        assertEquals(new Alert(AlertType.FAILURE_RATE, 30.0, 20.0, LocalDateTime.of(2026, 10, 12, 10, 0), "D1"), alert);
+    }
+
+    @Test
+    void testAlertNamesTheDeliveryThatCrossedTheThreshold() {
+        deliveries(7, 2);
+        DeliveryInfos last = new DeliveryInfos(LocalTime.of(12, 0), new Location("Nice", "Avenue Valrose", 28), "8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b");
+
+        Alert alert = rule.evaluate(new DeliveryEvent(last, null, DeliveryStatus.FAILED));
+
+        assertEquals("8f14e45f-ceea-467f-a0e6-5e2b1c3d4a7b", alert.deliveryId());
     }
 
     @Test
@@ -69,11 +81,55 @@ class FailureRateRuleTest {
 
     @Test
     void testFiveFailuresOutOf20GivesAlert() {
-        Alert alert = deliveries(15, 5);
+        assertNull(deliveries(16, 4));
+
+        Alert alert = deliveries(0, 1);
 
         assertNotNull(alert);
         assertEquals(25.0, alert.measuredValue());
         assertEquals(20.0, alert.threshold());
+    }
+
+    @Test
+    void testAlertIsGivenOnlyOnceWhileAboveThreshold() {
+        assertNotNull(deliveries(7, 3));
+
+        assertNull(deliveries(0, 1));
+        assertNull(deliveries(1, 0));
+    }
+
+    @Test
+    void testNewAlertAfterGoingBackUnderThreshold() {
+        assertNotNull(deliveries(7, 3));
+        assertNull(deliveries(20, 0));
+
+        assertNotNull(deliveries(0, 5));
+    }
+
+    @Test
+    void testStatusBeforeAnyDelivery() {
+        assertEquals(0, rule.deliveries());
+        assertEquals(0, rule.failures());
+        assertEquals(0.0, rule.rate());
+        assertFalse(rule.isAboveThreshold());
+    }
+
+    @Test
+    void testStatusAfterDeliveries() {
+        deliveries(7, 3);
+
+        assertEquals(10, rule.deliveries());
+        assertEquals(3, rule.failures());
+        assertEquals(30.0, rule.rate());
+        assertTrue(rule.isAboveThreshold());
+    }
+
+    @Test
+    void testStatusOnlyCountsTheWindow() {
+        deliveries(30, 0);
+
+        assertEquals(20, rule.deliveries());
+        assertEquals(0, rule.failures());
     }
 
     @Test
@@ -87,6 +143,60 @@ class FailureRateRuleTest {
     @Test
     void testOnlySuccessesGiveNoAlert() {
         assertNull(deliveries(30, 0));
+    }
+
+    private List<DeliveryStatus> saved(int successes, int failures) {
+        List<DeliveryStatus> statuses = new ArrayList<>();
+        for (int i = 0; i < successes; i++) {
+            statuses.add(DeliveryStatus.SUCCESS);
+        }
+        for (int i = 0; i < failures; i++) {
+            statuses.add(DeliveryStatus.FAILED);
+        }
+        return statuses;
+    }
+
+    @Test
+    void testRestoreKeepsTheSavedDeliveries() {
+        rule.restore(saved(7, 2));
+
+        assertEquals(9, rule.deliveries());
+        assertEquals(2, rule.failures());
+        assertFalse(rule.isAboveThreshold());
+    }
+
+    @Test
+    void testRestoredDeliveriesCountForTheNextAlert() {
+        rule.restore(saved(7, 2));
+
+        assertNotNull(deliveries(0, 1));
+    }
+
+    @Test
+    void testRestoreKeepsOnlyTheWindow() {
+        rule.restore(saved(0, 10));
+        rule.restore(saved(25, 0));
+
+        assertEquals(20, rule.deliveries());
+        assertEquals(0, rule.failures());
+    }
+
+    @Test
+    void testNoSecondAlertAfterRestoreAboveThreshold() {
+        rule.restore(saved(7, 3));
+
+        assertTrue(rule.isAboveThreshold());
+        assertNull(deliveries(0, 1));
+    }
+
+    @Test
+    void testRestoreReplacesThePreviousHistory() {
+        deliveries(0, 5);
+
+        rule.restore(saved(2, 0));
+
+        assertEquals(2, rule.deliveries());
+        assertEquals(0, rule.failures());
     }
 
     @Test

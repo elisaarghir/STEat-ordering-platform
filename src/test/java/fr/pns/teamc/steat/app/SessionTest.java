@@ -44,7 +44,7 @@ class SessionTest {
 
         userProfile = userManager.factory().createUser("Philippe Collet", new Location("Nice", "route très chelou", 34));
 
-        restaurant = new Restaurant("Les choix d'Anna", RestaurantType.RESTAURANT, new Location("Nice","Boulevard Carnot",23));
+        restaurant = new Restaurant("Les choix d'Anna", RestaurantType.ITALIAN, new Location("Nice","Boulevard Carnot",23));
 
     }
 

@@ -46,6 +46,14 @@ public class OrderHttpHandler implements HttpHandler {
     }
 
     private void route(HttpExchange exchange, String method, String sub) throws IOException {
+        if (sub.startsWith("/history/")) {
+            requireMethod(method, "GET");
+            var user = session.getUserManager().findById(UUID.fromString(sub.substring("/history/".length())))
+                    .orElseThrow(() -> new ApiException(HttpUtils.NOT_FOUND_CODE, "User not found"));
+            HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(
+                    session.getPreviousOrders(user).map(OrderHistoryResponse::from).toList()));
+            return;
+        }
         if (sub.equals("/create")) {
             requireMethod(method, "POST");
             create(exchange);
@@ -89,7 +97,7 @@ public class OrderHttpHandler implements HttpHandler {
     }
 
     private void recommendations(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
-        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getRecommendations(entry.order())));
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getRecommendations(entry.user(), entry.order())));
     }
 
     private void validate(HttpExchange exchange, OrderStore.Entry entry) throws IOException {

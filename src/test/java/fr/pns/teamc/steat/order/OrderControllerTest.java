@@ -64,7 +64,7 @@ class OrderControllerTest {
         orderController = new OrderController(appSingleton);
         margherita = new Dish("Margherita", 12, "Tomato, mozzarella, basil");
         calzone = new Dish("Calzone", 14, "Folded pizza with ham and cheese");
-        pizzeria = new Restaurant("Les choix d'Anna", RestaurantType.RESTAURANT, new Location("Nice","Boulevard Carnot",23));
+        pizzeria = new Restaurant("Les choix d'Anna", RestaurantType.ITALIAN, new Location("Nice","Boulevard Carnot",23));
     }
 
     // OrderController can be instantiated
@@ -544,7 +544,7 @@ class OrderControllerTest {
     // R6 – previous orders from different restaurant don't count
     @Test
     void testPreviousOrdersFromDifferentRestaurantNotCounted() {
-        Restaurant otherRestaurant = new Restaurant("Other", RestaurantType.RESTAURANT,
+        Restaurant otherRestaurant = new Restaurant("Other", RestaurantType.ITALIAN,
                 new Location("Nice", "Other Street", 5));
 
         pizzeria.addDiscount(0);
@@ -629,7 +629,7 @@ class OrderControllerTest {
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
         UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
-        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.ITALIAN, new Location("Nice", "foo", 1));
 
         assertTrue(controller.getRecommendations(controller.createOrder(user, restaurant)).isEmpty());
         verifyNoInteractions(strategy);
@@ -643,7 +643,7 @@ class OrderControllerTest {
         when(app.getRecommendationStrategy()).thenReturn(strategy);
         OrderController controller = new OrderController(app);
         UserProfile user = new UserManager().factory().createUser("test", new Location("Nice", "foo", 1));
-        Restaurant restaurant = new Restaurant("Test", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        Restaurant restaurant = new Restaurant("Test", RestaurantType.ITALIAN, new Location("Nice", "foo", 1));
         Order order = controller.createOrder(user, restaurant);
         order.addDish(margherita, 1);
         when(strategy.suggest(order)).thenReturn(List.of(calzone));
@@ -719,7 +719,7 @@ class OrderControllerTest {
     }
 
     private Restaurant restaurantWithPolicy(CapacityPolicy capacityPolicy) {
-        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, new Location("Biot", "Route des Colles", 930));
+        Restaurant configuredRestaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
         configuredRestaurant.setOpeningHours(DayOfWeek.MONDAY, List.of(new OpeningHours(LocalTime.of(12, 0), LocalTime.of(14, 0), 2)));
         configuredRestaurant.setCapacityPolicy(capacityPolicy);
         return configuredRestaurant;
@@ -735,7 +735,7 @@ class OrderControllerTest {
         return app;
     }
 
-    private static final Location CAMPUS = new Location("Biot", "Route des Colles", 930);
+    private static final Location CAMPUS = new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034);
 
     private void validate(Order order) {
         order.setDeliveryTime(LocalTime.of(12, 30));
@@ -753,13 +753,40 @@ class OrderControllerTest {
     void testAvailableDeliveryTimesComeFromTheDeliveryService() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
+        order.setDeliveryLocation(CAMPUS);
 
         List<LocalTime> times = controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
 
         assertEquals(List.of(LocalTime.of(12, 30)), times);
+    }
+
+    @Test
+    void testAvailableDeliveryTimesNeedTheDeliveryLocation() {
+        DeliveryService deliveryService = mock(DeliveryService.class);
+        OrderController controller = controllerWith(deliveryService);
+        Order order = new Order(pizzeria);
+        order.addDish(margherita, 1);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> controller.getAvailableDeliveryTimes(order, evaluationTime));
+
+        assertEquals("Choose the delivery location before the delivery time", exception.getMessage());
+        verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    void testChooseADeliveryTimeBeforeTheLocationIsRefused() {
+        OrderController controller = controllerWith(mock(DeliveryService.class));
+        Order order = new Order(pizzeria);
+        LocalTime time = LocalTime.of(12, 30);
+        LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
+
+        assertThrows(IllegalStateException.class, () -> controller.chooseDeliveryTime(order, time, evaluationTime));
+        assertNull(order.getDeliveryTime());
     }
 
     @Test
@@ -771,11 +798,12 @@ class OrderControllerTest {
         pizzeria.setCapacityPolicy(capacityPolicy);
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
+        order.setDeliveryLocation(CAMPUS);
         when(capacityPolicy.getPreparationTime(order, pizzeria, evaluationTime)).thenReturn(readyAt);
 
         controllerWith(deliveryService).getAvailableDeliveryTimes(order, evaluationTime);
 
-        verify(deliveryService).getAvailableSlots(pizzeria, readyAt);
+        verify(deliveryService).getAvailableSlots(pizzeria, CAMPUS, readyAt);
         verify(capacityPolicy, never()).reservePreparation(any(), any(), any());
     }
 
@@ -783,8 +811,9 @@ class OrderControllerTest {
     void testChooseAnAvailableDeliveryTime() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
         Order order = new Order(pizzeria);
+        order.setDeliveryLocation(CAMPUS);
 
         controllerWith(deliveryService).chooseDeliveryTime(order, LocalTime.of(13, 0), evaluationTime);
 
@@ -795,9 +824,10 @@ class OrderControllerTest {
     void testChooseAnUnavailableDeliveryTimeIsRefused() {
         DeliveryService deliveryService = mock(DeliveryService.class);
         LocalDateTime evaluationTime = LocalDateTime.of(2026, 11, 2, 11, 0);
-        when(deliveryService.getAvailableSlots(pizzeria, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
+        when(deliveryService.getAvailableSlots(pizzeria, CAMPUS, evaluationTime)).thenReturn(List.of(LocalTime.of(12, 30)));
         OrderController controller = controllerWith(deliveryService);
         Order order = new Order(pizzeria);
+        order.setDeliveryLocation(CAMPUS);
         LocalTime unavailable = LocalTime.of(3, 0);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
@@ -810,7 +840,7 @@ class OrderControllerTest {
     @Test
     void testChooseAPreRecordedDeliveryLocation() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        Location campus = new Location("Biot", "Route des Colles", 930);
+        Location campus = new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034);
         when(deliveryService.getDeliveryLocations()).thenReturn(List.of(campus));
         Order order = new Order(pizzeria);
 
@@ -822,7 +852,7 @@ class OrderControllerTest {
     @Test
     void testChooseAnUnknownDeliveryLocationIsRefused() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034)));
         OrderController controller = controllerWith(deliveryService);
         Order order = new Order(pizzeria);
         Location unknown = new Location("Paris", "Rue de Rivoli", 1);
@@ -837,15 +867,15 @@ class OrderControllerTest {
     private Order orderReadyForValidation(OrderController controller) {
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
+        controller.chooseDeliveryLocation(order, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
         controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
-        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
         return order;
     }
 
     private DeliveryService deliveryServiceWithChoices() {
         DeliveryService deliveryService = mock(DeliveryService.class);
-        when(deliveryService.getAvailableSlots(any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
-        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Biot", "Route des Colles", 930), new Location("Nice", "Avenue Valrose", 28)));
+        when(deliveryService.getAvailableSlots(any(), any(), any())).thenReturn(List.of(LocalTime.of(12, 30), LocalTime.of(13, 0)));
+        when(deliveryService.getDeliveryLocations()).thenReturn(List.of(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034), new Location("Caluire-et-Cuire", "Rue de Margnolles", 0, 45.787870, 4.843133)));
         return deliveryService;
     }
 
@@ -880,7 +910,7 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryLocation(order, new Location("Biot", "Route des Colles", 930));
+        controller.chooseDeliveryLocation(order, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
 
@@ -893,7 +923,7 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = new Order(pizzeria);
         order.addDish(margherita, 1);
-        controller.chooseDeliveryTime(order, LocalTime.of(12, 30), LocalDateTime.of(2026, 11, 2, 11, 0));
+        order.setDeliveryTime(LocalTime.of(12, 30));
 
         IllegalStateException exception = assertThrows(IllegalStateException.class, () -> controller.validateOrder(order));
 
@@ -921,12 +951,12 @@ class OrderControllerTest {
         OrderController controller = controllerWith(deliveryServiceWithChoices());
         Order order = orderReadyForValidation(controller);
         controller.validateOrder(order);
-        Location otherLocation = new Location("Nice", "Avenue Valrose", 28);
+        Location otherLocation = new Location("Caluire-et-Cuire", "Rue de Margnolles", 0, 45.787870, 4.843133);
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> controller.chooseDeliveryLocation(order, otherLocation));
 
         assertEquals("The delivery details cannot be changed after validation", exception.getMessage());
-        assertEquals(new Location("Biot", "Route des Colles", 930), order.getDeliveryLocation());
+        assertEquals(new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034), order.getDeliveryLocation());
     }
 }

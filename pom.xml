@@ -118,10 +118,6 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.6.4</version>
-                <configuration>
-                    <!-- Default target: mvn exec:java -->
-                    <mainClass>fr.pns.teamc.steat.Main</mainClass>
-                </configuration>
                 <executions>
                     <!-- HTTP server: mvn compile exec:java@server -->
                     <execution>

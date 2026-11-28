@@ -35,21 +35,21 @@ class RestaurantTest {
     @BeforeEach
     void setUp() {
         location = new Location("Biot", "Route des Colles", 930);
-        restaurant = new Restaurant("PolyPizza", RestaurantType.RESTAURANT, location);
+        restaurant = new Restaurant("PolyPizza", RestaurantType.ITALIAN, location);
     }
 
     // C5 – a restaurant must be identifiable by its name
     @Disabled("Bug #40: Restaurant accepts a null name")
     @Test
     void testRestaurantWithNullNameIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new Restaurant(null, RestaurantType.RESTAURANT, location));
+        assertThrows(IllegalArgumentException.class, () -> new Restaurant(null, RestaurantType.ITALIAN, location));
     }
 
     // C5 – a restaurant must be identifiable by its name
     @Disabled("Bug #40: Restaurant accepts a blank name")
     @Test
     void testRestaurantWithBlankNameIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new Restaurant(" ", RestaurantType.RESTAURANT, location));
+        assertThrows(IllegalArgumentException.class, () -> new Restaurant(" ", RestaurantType.ITALIAN, location));
     }
 
     // C2.d – every restaurant needs a type of establishment to be filtered
@@ -63,7 +63,7 @@ class RestaurantTest {
     @Disabled("Bug #40: Restaurant accepts a null location")
     @Test
     void testRestaurantWithNullLocationIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new Restaurant("PolyPizza", RestaurantType.RESTAURANT, null));
+        assertThrows(IllegalArgumentException.class, () -> new Restaurant("PolyPizza", RestaurantType.ITALIAN, null));
     }
 
     // R3 – only real dishes can be registered
@@ -302,7 +302,7 @@ class RestaurantTest {
 
     @Test
     void testRestaurantRejectsOrderFromAnotherRestaurant() {
-        Restaurant anotherRestaurant = new Restaurant("FastPock", RestaurantType.FASTFOOD, new Location("Nice", "Avenue Valrose", 28));
+        Restaurant anotherRestaurant = new Restaurant("FastPock", RestaurantType.AMERICAN, new Location("Nice", "Avenue Valrose", 28));
         Order order = new Order(anotherRestaurant);
         restaurant.setCapacityPolicy(mock(CapacityPolicy.class));
 
