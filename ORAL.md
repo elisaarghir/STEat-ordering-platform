@@ -11,10 +11,15 @@
 - (optional) 1 design choice I am proud of, 1 known limit:
 
 ## Bilel MAHDJOUB — D5*
-- My commits appear under the name(s) / address(es):
+- My commits appear under the name(s) / address(es): Bilel MAHDJOUB <bilel.mahdjoub@etu.unice.fr> and maybe bilhox <lodyvanwilderman@gmail.com>. (It seems my credentials conflicted, so commit got pushed by the school account, and authored by personal account)
 - Demo in 3 steps (what we will see on screen):
+  1. Front: Select Falafel restaurant -> Select 5 shawarmas -> checkout -> confirm. Check the statut.
+  2. Postman: Make the delivery above fails by making a request, and check if the client have the required options.
+  3. [Cucumber](</src/test/ressources/features/steat/back/BadDeliveryMonitoring.feature>): Test every case of resolution, when a delivery failed.
 - What does not work or is simulated:
+  - If the COO's service had resolutions, and it goes down, it's not saved in the database.
 - (optional) 1 design choice I am proud of, 1 known limit:
+  - The system of strategy is great, as it allows me to add more cases in the future.
 
 ## Elisa-Elena ARGHIR — A3*
 - My commits appear under the name(s) / address(es): Arghir Elisa-Elena <arghirelisaelena@gmail.com>
