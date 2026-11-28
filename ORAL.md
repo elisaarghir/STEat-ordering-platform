@@ -19,9 +19,9 @@
 ## Elisa-Elena ARGHIR — A3*
 - My commits appear under the name(s) / address(es): Arghir Elisa-Elena <arghirelisaelena@gmail.com>
 - Demo in 3 steps (what we will see on screen):
-  1. The admin page shows the history: 9 deliveries, 2 failed → no alert yet.
-  2. Postman: one more failed delivery (courier reports "client not found" to PS7) → 30 % > 20 % → `FAILURE_RATE` alert in the STEat log and on the admin page.
-  3. Cucumber: major delay alert (20 min late) and isolation (if one part fails, the rest still works).
+  1. Front + Postman: start the Runner on "A3 failed deliveries" in the background, then Alice places an order and follows its delivery on the tracking page.
+  2. Admin page: the failure rate is above 20 %, so the `FAILURE_RATE` alert appears there and in the STEat log.
+  3. Cucumber: a delivery 20 min late gives a `MAJOR_DELAY` alert, and if the monitoring, the log, the admin page or PS7 is down, the rest still works.
 - What does not work or is simulated:
   - the major delay (> 15 min) is shown with Cucumber, live it needs a real wait;
 - (optional) 1 design choice I am proud of, 1 known limit:
