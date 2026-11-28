@@ -50,7 +50,7 @@ public class RestaurantCapacityPoliciesStepdefs {
 
     @Given("a restaurant named {string}")
     public void aRestaurantNamed(String restaurantName) {
-        restaurants.put(restaurantName, new Restaurant(restaurantName, RestaurantType.RESTAURANT, new Location("Biot", "Route des Colles", 930)));
+        restaurants.put(restaurantName, new Restaurant(restaurantName, RestaurantType.ITALIAN, new Location("Biot", "Route des Colles", 930)));
     }
 
     @Given("{string} is open on Monday from {string} to {string} with {int} cook(s)")

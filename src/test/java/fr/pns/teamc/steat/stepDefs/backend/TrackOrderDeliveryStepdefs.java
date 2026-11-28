@@ -40,7 +40,7 @@ public class TrackOrderDeliveryStepdefs {
     @Given("a registered user {string}")
     public void aRegisteredUser(String name) {
         user = new UserManager().factory().createUser(name, new Location("Caluire-et-Cuire", "Rue de l'Oratoire", 0, 45.784258, 4.840034));
-        restaurant = new Restaurant("Test Restaurant", RestaurantType.RESTAURANT, new Location("Nice", "foo", 1));
+        restaurant = new Restaurant("Test Restaurant", RestaurantType.ITALIAN, new Location("Nice", "foo", 1));
 
         random = mock(Random.class);
         when(random.nextInt(anyInt())).thenReturn(0);
