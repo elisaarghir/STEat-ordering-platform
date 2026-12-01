@@ -12,6 +12,7 @@ import fr.pns.teamc.steat.server.JaxsonUtils;
 
 import java.io.IOException;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -82,7 +83,10 @@ public class DeliveryHttpHandler implements HttpHandler {
     }
 
     private void times(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
-        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(session.getAvailableDeliveryTimes(entry.order())));
+        var estimate = session.getDeliveryEstimate(entry.order());
+        exchange.getResponseHeaders().set("X-Preparation-Ready-At",
+                estimate.readyAt().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(estimate.times()));
     }
 
     private void choose(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
