@@ -19,6 +19,7 @@ import fr.pns.teamc.steat.user.UserFactory;
 import fr.pns.teamc.steat.user.UserManager;
 import fr.pns.teamc.steat.user.UserProfile;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 import java.util.List;
@@ -36,8 +37,8 @@ public class Session {
         return APP_INSTANCE.getOrderController().createOrder(userProfile,restaurant);
     }
 
-    public List<LocalTime> getAvailableDeliveryTimes(Order order){
-        return APP_INSTANCE.getOrderController().getAvailableDeliveryTimes(order);
+    public OrderController.DeliveryEstimate getDeliveryEstimate(Order order){
+        return APP_INSTANCE.getOrderController().getDeliveryEstimate(order, LocalDateTime.now());
     }
 
     public List<Location> getDeliveryLocations(){
