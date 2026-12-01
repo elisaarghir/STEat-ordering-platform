@@ -5,10 +5,15 @@ import com.sun.net.httpserver.HttpHandler;
 import fr.pns.teamc.steat.app.Session;
 import fr.pns.teamc.steat.catalog.Dish;
 import fr.pns.teamc.steat.catalog.Restaurant;
+import fr.pns.teamc.steat.order.Order;
 import fr.pns.teamc.steat.server.JaxsonUtils;
 import fr.pns.teamc.steat.user.UserProfile;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -18,6 +23,7 @@ import static fr.pns.teamc.steat.server.httphandlers.HttpRequests.requireMethod;
 /**
  * Handler for the "/api/order" context:
  * - POST /api/order/create                : starts an order, body = {"userId": "...", "restaurantId": "..."}
+ * - POST /api/order/preparation-estimate  : estimates when the cart will be ready without reserving it
  * - GET  /api/order/{id}/get              : returns the order
  * - POST /api/order/{id}/dish/add         : adds a dish to the order, body = {"dishName": "...", "amount": 2}
  * - GET  /api/order/{id}/recommendations  : returns the dishes recommended for the order
@@ -40,6 +46,8 @@ public class OrderHttpHandler implements HttpHandler {
 
     public record AddDishRequest(String dishName, Integer amount) {}
 
+    public record PreparationEstimateRequest(UUID restaurantId, List<AddDishRequest> items) {}
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         HttpRequests.dispatch(exchange, BASE_PATH, logger, this::route);
@@ -57,6 +65,11 @@ public class OrderHttpHandler implements HttpHandler {
         if (sub.equals("/create")) {
             requireMethod(method, "POST");
             create(exchange);
+            return;
+        }
+        if (sub.equals("/preparation-estimate")) {
+            requireMethod(method, "POST");
+            estimatePreparation(exchange);
             return;
         }
 
@@ -84,16 +97,35 @@ public class OrderHttpHandler implements HttpHandler {
     }
 
     private void addDish(HttpExchange exchange, OrderStore.Entry entry) throws IOException {
-        AddDishRequest request = readBody(exchange, AddDishRequest.class);
-        if (request.dishName() == null || request.dishName().isBlank() || request.amount() == null || request.amount() <= 0) {
+        addDish(entry.order(), readBody(exchange, AddDishRequest.class));
+        sendOrder(exchange, HttpUtils.OK_CODE, entry);
+    }
+
+    private void estimatePreparation(HttpExchange exchange) throws IOException {
+        var request = readBody(exchange, PreparationEstimateRequest.class);
+        if (request.restaurantId() == null || request.items() == null || request.items().isEmpty()) {
+            throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "A restaurant and at least one dish are required");
+        }
+        Restaurant restaurant = findRestaurant(request.restaurantId());
+        Order order = new Order(restaurant);
+        request.items().forEach(item -> addDish(order, item));
+        if (order.getOrderItems().stream().mapToLong(item -> item.amount()).sum() > Integer.MAX_VALUE) {
+            throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Too many dishes in the cart");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        long minutes = Math.ceilDiv(Duration.between(now, restaurant.getPreparationTime(order, now)).toMillis(), 60_000);
+        HttpResponses.sendJson(exchange, HttpUtils.OK_CODE, JaxsonUtils.toJson(Map.of("minutes", minutes)));
+    }
+
+    private void addDish(Order order, AddDishRequest request) {
+        if (request == null || request.dishName() == null || request.dishName().isBlank() || request.amount() == null || request.amount() <= 0) {
             throw new ApiException(HttpUtils.BAD_REQUEST_CODE, "Fields 'dishName' and 'amount' (> 0) are required");
         }
-        Dish dish = entry.order().getRestaurant().getDish(request.dishName());
+        Dish dish = order.getRestaurant().getDish(request.dishName());
         if (dish == null) {
             throw new ApiException(HttpUtils.NOT_FOUND_CODE, "Dish not found: " + request.dishName());
         }
-        entry.order().addDish(dish, request.amount());
-        sendOrder(exchange, HttpUtils.OK_CODE, entry);
+        order.addDish(dish, request.amount());
     }
 
     private void recommendations(HttpExchange exchange, OrderStore.Entry entry) throws IOException {

@@ -657,6 +657,50 @@
         }
       }
     },
+    "/api/order/preparation-estimate": {
+      "post": {
+        "tags": ["Order"],
+        "summary": "Estimate when the cart will be ready",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["restaurantId", "items"],
+                "properties": {
+                  "restaurantId": { "type": "string", "format": "uuid" },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/components/schemas/AddDishRequest" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estimated minutes until the order is ready, including any wait for kitchen capacity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["minutes"],
+                  "properties": {
+                    "minutes": { "type": "integer", "minimum": 0, "example": 15 }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid cart" },
+          "404": { "description": "Restaurant or dish not found" },
+          "409": { "description": "No preparation estimate available" }
+        }
+      }
+    },
     "/api/order/create": {
       "post": {
         "tags": [
@@ -1087,6 +1131,15 @@
         "responses": {
           "200": {
             "description": "Available times",
+            "headers": {
+              "X-Preparation-Ready-At": {
+                "description": "Estimated ready time in the restaurant's local date and time",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-12-01T22:56:00"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

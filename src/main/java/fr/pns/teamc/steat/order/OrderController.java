@@ -16,6 +16,8 @@ import java.util.List;
 
 public class OrderController {
 
+    public record DeliveryEstimate(LocalDateTime readyAt, List<LocalTime> times) {}
+
     private final App APP_INSTANCE;
     private final OrderSaver orderSaver;
 
@@ -55,6 +57,10 @@ public class OrderController {
     }
 
     public List<LocalTime> getAvailableDeliveryTimes(Order order, LocalDateTime evaluationTime){
+        return getDeliveryEstimate(order, evaluationTime).times();
+    }
+
+    public DeliveryEstimate getDeliveryEstimate(Order order, LocalDateTime evaluationTime){
         Location deliveryLocation = order.getDeliveryLocation();
         if (deliveryLocation == null){
             throw new IllegalStateException("Choose the delivery location before the delivery time");
@@ -62,7 +68,8 @@ public class OrderController {
         Restaurant restaurant = order.getRestaurant();
         LocalDateTime readyAt = evaluationTime;
         if (restaurant.getCapacityPolicy() != null) readyAt = restaurant.getPreparationTime(order, evaluationTime);
-        return APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, deliveryLocation, readyAt);
+        return new DeliveryEstimate(readyAt,
+                APP_INSTANCE.getDeliveryService().getAvailableSlots(restaurant, deliveryLocation, readyAt));
     }
 
     public List<Location> getDeliveryLocations(){
