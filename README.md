@@ -1,40 +1,37 @@
-# STEat Project - Team C
+# STEat - Ordering Server
 
-## Members and Roles
-- Théo HUYNH - Product Owner - R6*
-- Bilel MAHDJOUB - Software Architect - D5*
-- Elisa-Elena ARGHIR  - Quality Assurance A3*
-- Ezedine BARATLI - Ops - AI3*
-- Amine BOUROUINA- External Integration Manager - R5*
+STEat is a food ordering and delivery platform for a university campus, built by a team of five students at
+Polytech Nice Sophia for two courses: Software Design (COO) and Middleware (PS7).
 
+This repository is the **ordering server**, written in Java 21 with Maven, without any web framework. Customers
+browse the restaurants and filter them, get dish recommendations, fill a cart, choose a delivery point and time
+(within the restaurants' opening hours and kitchen capacity), validate and pay. Restaurant staff manage their dishes
+and discounts. Paid orders are delivered by the delivery service, in the
+[STEat-delivery-platform](https://github.com/elisaarghir/STEat-delivery-platform) repository (C#), which also
+contains the gateway and the website. The server watches every delivery: it alerts the administrators when a
+delivery is late or when too many deliveries fail, and it handles failed deliveries and refunds.
 
-## Running locally
+The project was designed with UML, developed from user stories, and tested with JUnit 5, Mockito and Cucumber
+(46 test classes, 11 feature files), with JaCoCo for code coverage.
 
-The whole system needs two repositories: this one (STEat, Java) and the PS7 delivery service
-(C#, [SI4-PS7-team_C](https://github.com/PNS-Conception/SI4-PS7-team_C)), which also contains the gateway and the front end.
+## Running
 
-Requirements: Java 21 + Maven, .NET 8 SDK, Node.js + npm, Python 3, ActiveMQ Classic 5.19, an internet connection
-(PS7 computes routes with OpenRouteService and JCDecaux).
+**The whole platform** (this server, the delivery service and the website) runs with Docker Compose, from the
+[STEat-delivery-platform](https://github.com/elisaarghir/STEat-delivery-platform) repository: it contains a copy of
+this server, so this repository is not needed. Follow its "How to run" section, then open `http://localhost:8080/`
+(admin page: `http://localhost:8080/pages/admin/`).
 
-Start in this order, one terminal each:
+**This server alone** (requires Java 21 and Maven):
 
-| # | What | Command | Port(s) |
-|---|------|---------|---------|
-| 1 | ActiveMQ (PS7 events) | `cd <activemq>\bin` then `.\activemq start` | 61616 (console 8161) |
-| 2 | PS7 services, front end and gateway | in the PS7 repository: `py services.py start` | see below |
-| 3 | STEat server (this repository) | `mvn compile exec:java@server` | 9001 |
-| 4 | Open the application | `http://localhost:8080/` (admin page: `http://localhost:8080/pages/admin/`) | 8080 |
+| What | Command |
+|---|---|
+| Start the server (port 9001) | `mvn compile exec:java@server` |
+| Run all the tests (JUnit and Cucumber) | `mvn test` |
+| Tests and coverage report (`target/site/jacoco/index.html`) | `mvn verify` |
 
-Step 2 starts, from the PS7 `Releases` folder: Core 8000 (delivery entry point for STEat), Quote 8001 (delivery quote),
-Pricing 8002 (delivery price), Order 8003 (delivery jobs and their status), Itinerary 8004 (route, walk or JCDecaux bike),
-Tracking 8005 (live position of the courier), Courier 8006 (couriers), Cache 8007 (cache for OpenRouteService and JCDecaux),
-FileServer 8081 (front end) and the gateway 8080 (single entry point: `/api/...` → STEat 9001, `/ps7/...` → PS7, other paths → front end).
-The PS7 servers send their events through ActiveMQ (61616).
-`Releases` is not on Git: publish the servers the first time and after each `git pull` of PS7
-(`dotnet publish` commands in the [PS7 README](https://github.com/PNS-Conception/SI4-PS7-team_C/blob/main/README.md), section "Publish the servers and gateway").
-Stop them with `Ctrl+C` or `py services.py stop`.
+The HTTP routes are described in `openapi.json`, at the root of this repository.
 
-### Part linked to PS7
+### Part linked to the delivery service (PS7)
 - The front end and external callers go through the gateway (8080): `/api/...` goes to STEat (9001), `/ps7/...` to the PS7 servers.
 - STEat calls PS7 directly (not through the gateway): Core 8000 (`POST /delivery/request`, `POST /quotes/{id}/accept`)
   for the delivery times and the delivery request after the payment, Order 8003 (`GET /orders/{id}`, every 5 s) to follow each delivery.
